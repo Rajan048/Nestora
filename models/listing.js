@@ -1,0 +1,309 @@
+const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
+const Review = require("./review");
+const { cloudinary } = require("../cloudConfig");
+
+const listingSchema = new Schema({
+    title: {
+        type: String,
+        required: true,
+    },
+    description: String,
+    image: {
+        url: String,
+        filename: String,
+    },
+    price: Number,
+    location: String,
+    city: String,
+    country: String,
+    nearbyPlaces: [String],
+
+    category: {
+        type: String,
+        enum: [
+            "trending",
+            "rooms",
+            "cities",
+            "mountains",
+            "castles",
+            "pools",
+            "camping",
+            "farms",
+            "arctic",
+            "beach",
+            "cabins",
+            "urban",
+            "historic",
+            "lakeside"
+        ],
+        default: "trending",
+        set: function(value) {
+            if (!value) return "trending";
+            const normalized = value.toLowerCase().trim();
+            const categoryMap = {
+                "trending": "trending",
+                "rooms": "rooms",
+                "iconic cities": "cities",
+                "cities": "cities",
+                "mountains": "mountains",
+                "castles": "castles",
+                "amazing pools": "pools",
+                "pools": "pools",
+                "camping": "camping",
+                "farms": "farms",
+                "arctic": "arctic",
+                "beachfront": "beach",
+                "beach": "beach",
+                "cabins": "cabins",
+                "urban stays": "urban",
+                "urban": "urban",
+                "historic": "historic",
+                "lakeside": "lakeside",
+            };
+            return categoryMap[normalized] || "trending";
+        }
+    },
+
+    reviews: [{
+        type: Schema.Types.ObjectId,
+        ref: "Review",
+    }],
+
+    owner: {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+    }
+});
+
+// Cleanup reviews + Cloudinary image on delete
+listingSchema.post("findOneAndDelete", async (listing) => {
+    if (!listing) return;
+
+    // Delete associated reviews
+    await Review.deleteMany({ _id: { $in: listing.reviews } });
+
+    // Delete Cloudinary image (if exists)
+    if (listing.image && listing.image.filename) {
+        await cloudinary.uploader.destroy(listing.image.filename);
+        console.log("🗑 Cloudinary image deleted:", listing.image.filename);
+    }
+});
+
+module.exports = mongoose.model("Listing", listingSchema);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// const mongoose = require("mongoose");
+// const Schema = mongoose.Schema;
+// const Review = require("./review.js");
+
+// const listingSchema = new Schema({
+//     title: {
+//         type: String,
+//         required: true,
+//     },
+//     description: {
+//         type: String,
+//     },
+//     image: {
+//         url: String,
+//         filename: String,
+//     },
+//     price: {
+//         type: Number,
+//     },
+//     location: {
+//         type: String,
+//     },
+//     city: {
+//         type: String,
+//     },
+//     country: {
+//         type: String,
+//     },
+//     nearbyPlaces: [{
+//         type: String
+//     }],
+//     category: {
+//         type: String,
+//         enum: [
+//             "trending",
+//             "rooms",
+//             "cities",
+//             "mountains",
+//             "castles",
+//             "pools",
+//             "camping",
+//             "farms",
+//             "arctic",
+//             "beach",
+//             "cabins",
+//             "urban",
+//             "historic",
+//             "lakeside"
+//         ],
+//         default: "trending",
+//         set: function(value) {
+//             if (!value) return "trending";
+//             const normalized = String(value).toLowerCase().trim();
+//             const categoryMap = {
+//                 "trending": "trending",
+//                 "rooms": "rooms",
+//                 "iconic cities": "cities",
+//                 "cities": "cities",
+//                 "mountains": "mountains",
+//                 "castles": "castles",
+//                 "amazing pools": "pools",
+//                 "pools": "pools",
+//                 "camping": "camping",
+//                 "farms": "farms",
+//                 "arctic": "arctic",
+//                 "beachfront": "beach",
+//                 "beach": "beach",
+//                 "cabins": "cabins",
+//                 "urban stays": "urban",
+//                 "urban": "urban",
+//                 "historic": "historic",
+//                 "lakeside": "lakeside"
+//             };
+//             return categoryMap[normalized] || "trending";
+//         }
+//     },
+//     reviews: [
+//         {
+//             type: Schema.Types.ObjectId,
+//             ref: "Review",
+//         },
+//     ],
+//     owner: {
+//         type: Schema.Types.ObjectId,
+//         ref: "User",
+//     }
+// });
+
+// // Pre-save hook to normalize category
+// listingSchema.pre("save", function(next) {
+//     if (this.category && typeof this.category === 'string') {
+//         const normalized = this.category.toLowerCase();
+//         const categoryMap = {
+//             "trending": "trending",
+//             "rooms": "rooms",
+//             "iconic cities": "cities",
+//             "cities": "cities",
+//             "mountains": "mountains",
+//             "castles": "castles",
+//             "amazing pools": "pools",
+//             "pools": "pools",
+//             "camping": "camping",
+//             "farms": "farms",
+//             "arctic": "arctic",
+//             "beachfront": "beach",
+//             "beach": "beach",
+//             "cabins": "cabins",
+//             "urban stays": "urban",
+//             "urban": "urban",
+//             "historic": "historic",
+//             "lakeside": "lakeside"
+//         };
+//         this.category = categoryMap[normalized] || "trending";
+//     } else if (!this.category) {
+//         this.category = "trending";
+//     }
+//     next();
+// });
+
+// listingSchema.post("findOneAndDelete", async(listing)=>{
+//     if(listing){
+//         await Review.deleteMany({_id: {$in: listing.reviews}});
+//     }
+// });
+
+// const Listing = mongoose.model("Listing", listingSchema);
+
+// module.exports = Listing;   
+
+
+
+
+// const mongoose = require("mongoose");
+// const Schema = mongoose.Schema;
+// const Review = require("./review.js");
+
+// const listingSchema = new Schema({
+//     title: {
+//         type: String,
+//         required: true,
+//     },
+//     description: {
+//         type: String,
+//     },
+//     image: {
+//         url: String,
+//         filename: String,
+//     },
+//     price: {
+//         type: Number,
+//     },
+//     location: {
+//         type: String,
+//     },
+//     country: {
+//         type: String,
+//     },
+//     category: {
+//         type: String,
+//         enum: [
+//             "Trending",
+//             "Rooms",
+//             "Iconic cities",
+//             "Mountains",
+//             "Castles",
+//             "Amazing Pools",
+//             "Camping",
+//             "Farms",
+//             "Arctic"
+//         ],
+//         required: true, // optional, remove if you want listings without category
+//     },
+//     reviews: [
+//         {
+//             type: Schema.Types.ObjectId,
+//             ref: "Review",
+//         },
+//     ],
+//     owner: {
+//         type: Schema.Types.ObjectId,
+//         ref: "User",
+//     }
+// });
+
+// listingSchema.post("findOneAndDelete", async (listing) => {
+//     if (listing) {
+//         await Review.deleteMany({ _id: { $in: listing.reviews } });
+//     }
+// });
+
+// const Listing = mongoose.model("Listing", listingSchema);
+
+// module.exports = Listing;

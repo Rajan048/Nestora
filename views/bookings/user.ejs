@@ -1,0 +1,109 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">📅 My Bookings</h2>
+            
+            <% if (bookings.length === 0) { %>
+                <div class="alert alert-info">
+                    <p>You don't have any active bookings. Expired bookings are automatically removed from this list.</p>
+                    <a href="/listings" class="btn btn-primary">Explore Listings</a>
+                </div>
+            <% } else { %>
+                <div class="row">
+                    <% for (let booking of bookings) { %>
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100">
+                                <img src="<%= booking.listing.image.url %>" class="card-img-top" alt="<%= booking.listing.title %>" style="height: 200px; object-fit: cover;">
+                                <div class="card-body">
+                                    <h5 class="card-title"><%= booking.listing.title %></h5>
+                                    <p class="card-text text-muted">
+                                        <i class="fa-solid fa-location-dot"></i> <%= booking.listing.location %>, <%= booking.listing.country %>
+                                    </p>
+                                    
+                                    <hr>
+                                    
+                                    <div class="mb-2">
+                                        <strong>Check In:</strong> 
+                                        <span class="text-primary"><%= new Date(booking.checkIn).toLocaleDateString() %></span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>Check Out:</strong> 
+                                        <span class="text-primary"><%= new Date(booking.checkOut).toLocaleDateString() %></span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>Guests:</strong> <%= booking.guests %>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>Nights:</strong> 
+                                        <%= Math.ceil((new Date(booking.checkOut) - new Date(booking.checkIn)) / (1000 * 60 * 60 * 24)) %>
+                                    </div>
+                                    
+                                    <hr>
+                                    
+                                    <div class="mb-2">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Base Price:</span>
+                                            <span>&#8377; <%= Number(booking.totalPrice).toLocaleString("en-IN") %></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>GST (18%):</span>
+                                            <span>&#8377; <%= Number(booking.gstAmount || booking.totalPrice * 0.18).toLocaleString("en-IN") %></span>
+                                        </div>
+                                        <hr class="my-2">
+                                        <div class="d-flex justify-content-between">
+                                            <strong>Total Amount:</strong>
+                                            <strong class="text-success">&#8377; <%= Number(booking.totalPriceWithGST || booking.totalPrice * 1.18).toLocaleString("en-IN") %></strong>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-2">
+                                        <a href="/listings/<%= booking.listing._id %>" class="btn btn-sm btn-outline-primary w-100">View Listing</a>
+                                    </div>
+                                    
+                                    <% 
+                                        const checkInDate = new Date(booking.checkIn);
+                                        const today = new Date();
+                                        today.setHours(0, 0, 0, 0);
+                                        const canCancel = checkInDate >= today;
+                                    %>
+                                    
+                                    <% if (canCancel) { %>
+                                        <form action="/bookings/<%= booking._id %>?_method=DELETE" method="POST" class="mt-2">
+                                            <button type="submit" class="btn btn-sm btn-danger w-100" 
+                                                    onclick="return confirm('Are you sure you want to cancel this booking?');">
+                                                <i class="fa-solid fa-xmark"></i> Cancel Booking
+                                            </button>
+                                        </form>
+                                    <% } else { %>
+                                        <div class="alert alert-warning mt-2 mb-0 py-2">
+                                            <small><i class="fa-solid fa-info-circle"></i> This booking has already started or passed</small>
+                                        </div>
+                                    <% } %>
+                                    
+                                    <small class="text-muted d-block mt-2">
+                                        Booked on: <%= new Date(booking.createdAt).toLocaleDateString() %>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+                
+                <div class="mt-4 p-3 bg-light rounded">
+                    <h5>Booking Summary</h5>
+                    <p>
+                        <strong>Total Bookings:</strong> <%= bookings.length %> | 
+                        <strong>Total Spent (with GST):</strong> &#8377; <%= bookings.reduce((sum, b) => sum + (b.totalPriceWithGST || b.totalPrice * 1.18), 0).toLocaleString("en-IN") %>
+                    </p>
+                </div>
+            <% } %>
+            
+            <div class="mt-4">
+                <a href="/listings" class="btn btn-secondary">Back to Listings</a>
+            </div>
+        </div>
+    </div>
+</div>
+

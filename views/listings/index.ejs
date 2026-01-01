@@ -1,0 +1,332 @@
+<% layout("/layouts/boilerplate") %>
+
+    <style>
+        /* Filters bar */
+        #filters {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            padding-bottom: 0.5rem;
+            align-items: center;
+        }
+
+        #filters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter {
+            flex: 0 0 auto;
+            text-align: center;
+            margin-right: 2rem;
+            margin-top: 1rem;
+            opacity: 0.7;
+        }
+
+        .filter:hover {
+            opacity: 1;
+            cursor: pointer;
+        }
+
+        .filter p {
+            font-size: 0.8rem;
+            margin: 0;
+        }
+
+        /* Filters + tax toggle */
+        .filters-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tax-toggle {
+            border: 1px solid black;
+            border-radius: 1rem;
+            height: 3.25rem;
+            padding: 1rem;
+            margin-left: 3rem;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        .tax-info {
+            display: none;
+        }
+    </style>
+
+    <!-- FILTERS + TAX TOGGLE -->
+    <div class="filters-container">
+
+        <!-- FILTERS -->
+        <div id="filters">
+            <div class="filter" data-category="trending">
+                <i class="fa-solid fa-fire"></i>
+                <p>Trending</p>
+            </div>
+
+            <div class="filter" data-category="rooms">
+                <i class="fa-solid fa-bed"></i>
+                <p>Rooms</p>
+            </div>
+
+            <div class="filter" data-category="cities">
+                <i class="fa-solid fa-mountain-city"></i>
+                <p>Iconic cities</p>
+            </div>
+
+            <div class="filter" data-category="mountains">
+                <i class="fa-solid fa-mountain"></i>
+                <p>Mountains</p>
+            </div>
+
+            <div class="filter" data-category="castles">
+                <i class="fa-brands fa-fort-awesome"></i>
+                <p>Castles</p>
+            </div>
+
+            <div class="filter" data-category="pools">
+                <i class="fa-solid fa-person-swimming"></i>
+                <p>Amazing Pools</p>
+            </div>
+
+            <div class="filter" data-category="camping">
+                <i class="fa-solid fa-campground"></i>
+                <p>Camping</p>
+            </div>
+
+            <div class="filter" data-category="farms">
+                <i class="fa-solid fa-cow"></i>
+                <p>Farms</p>
+            </div>
+
+            <div class="filter" data-category="arctic">
+                <i class="fa-solid fa-snowflake"></i>
+                <p>Arctic</p>
+            </div>
+
+            <div class="filter" data-category="beach">
+                <i class="fa-solid fa-umbrella-beach"></i>
+                <p>Beachfront</p>
+            </div>
+
+            <div class="filter" data-category="cabins">
+                <i class="fa-solid fa-tree"></i>
+                <p>Cabins</p>
+            </div>
+
+            <div class="filter" data-category="urban">
+                <i class="fa-solid fa-city"></i>
+                <p>Urban Stays</p>
+            </div>
+
+            <div class="filter" data-category="historic">
+                <i class="fa-solid fa-chess-rook"></i>
+                <p>Historic</p>
+            </div>
+
+            <div class="filter" data-category="lakeside">
+                <i class="fa-solid fa-water"></i>
+                <p>Lakeside</p>
+            </div>
+        </div>
+
+        <!-- TAX TOGGLE -->
+        <div class="tax-toggle">
+            <div class="form-check-reverse form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="taxSwitch">
+                <label class="form-check-label" for="taxSwitch">
+                    Display total after taxes
+                </label>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEARCH RESULTS INFO -->
+    <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+        <div class="mt-3 mb-3">
+            <h5>
+                <% if (allListings.length > 0) { %>
+                    Found <%= allListings.length %> result(s) for "<%= searchQuery %>"
+                <% } else { %>
+                    No results found for "<%= searchQuery %>"
+                <% } %>
+                <a href="/listings" class="btn btn-sm btn-outline-secondary ms-2">Clear Search</a>
+            </h5>
+        </div>
+    <% } %>
+
+    <!-- LISTINGS GRID -->
+    <% if (allListings.length === 0 && typeof searchQuery !== 'undefined' && searchQuery) { %>
+        <div class="alert alert-info mt-4">
+            <p>No listings match your search. Try searching for a different location or destination.</p>
+            <a href="/listings" class="btn btn-primary">View All Listings</a>
+        </div>
+    <% } else { %>
+        <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 mt-3">
+
+        <% for (let listing of allListings) { %>
+            <a href="/listings/<%= listing._id %>" class="listing-link">
+
+                <% 
+                    // Normalize category for filter matching
+                    let categoryValue = listing.category || 'trending';
+                    if (typeof categoryValue === 'string') {
+                        const normalized = categoryValue.toLowerCase().trim();
+                        const categoryMap = {
+                            "trending": "trending",
+                            "rooms": "rooms",
+                            "iconic cities": "cities",
+                            "cities": "cities",
+                            "mountains": "mountains",
+                            "castles": "castles",
+                            "amazing pools": "pools",
+                            "pools": "pools",
+                            "camping": "camping",
+                            "farms": "farms",
+                            "arctic": "arctic",
+                            "beachfront": "beach",
+                            "beach": "beach",
+                            "cabins": "cabins",
+                            "urban stays": "urban",
+                            "urban": "urban",
+                            "historic": "historic",
+                            "lakeside": "lakeside"
+                        };
+                        categoryValue = categoryMap[normalized] || "trending";
+                    } else {
+                        categoryValue = "trending";
+                    }
+                %>
+                <div class="card col listing-card" data-category="<%= categoryValue %>">
+
+                    <img src="<%= listing.image.url %>" class="card-img-top" alt="Listing image" style="height: 20rem;">
+
+                    <div class="card-img-overlay"></div>
+
+                    <div class="card-body">
+                        <p class="card-text">
+                            <b>
+                                <%= listing.title %>
+                            </b><br>
+
+                            &#8377;
+                            <%= Number(listing.price).toLocaleString("en-IN") %> / night
+                                <span class="tax-info">+ 18% GST</span>
+                                <br>
+
+                                <% 
+                                    const city = listing.city ? listing.city.trim() : '';
+                                    const location = listing.location ? listing.location.trim() : '';
+                                    
+                                    // If city and location are the same, only show city
+                                    if (city && location && city.toLowerCase() === location.toLowerCase()) {
+                                %>
+                                    <%= city %>
+                                <% } else if (city && location && city.toLowerCase() !== location.toLowerCase()) { %>
+                                    <%= city %>, <%= location %>
+                                <% } else if (city) { %>
+                                    <%= city %>
+                                <% } else if (location) { %>
+                                    <%= location %>
+                                <% } %>
+                        </p>
+                    </div>
+
+                </div>
+            </a>
+            <% } %>
+
+        </div>
+    <% } %>
+
+    <!-- JS -->
+    <script>
+        // TAX TOGGLE
+        const taxSwitch = document.getElementById("taxSwitch");
+        taxSwitch.addEventListener("change", () => {
+            const taxInfo = document.querySelectorAll(".tax-info");
+            taxInfo.forEach(info => {
+                info.style.display = taxSwitch.checked ? "inline" : "none";
+            });
+        });
+
+        // FILTER CLICK
+        const filters = document.querySelectorAll(".filter");
+        
+        // Function to apply filter
+        function applyFilter(selectedFilter) {
+            const category = selectedFilter.dataset.category.toLowerCase();
+
+            // Remove active state from all filters
+            filters.forEach(f => {
+                f.style.opacity = "0.7";
+                f.style.border = "none";
+                f.style.borderRadius = "";
+                f.style.padding = "";
+            });
+
+            // Add active state to selected filter
+            selectedFilter.style.opacity = "1";
+            selectedFilter.style.border = "2px solid #fe6872";
+            selectedFilter.style.borderRadius = "10px";
+            selectedFilter.style.padding = "0.3rem";
+
+            // Get all cards (refresh to get current DOM state)
+            const cards = document.querySelectorAll(".listing-card");
+            let visibleCount = 0;
+
+            // Filter cards (case-insensitive comparison)
+            cards.forEach(card => {
+                const cardCategory = (card.dataset.category || "trending").toLowerCase();
+                const cardLink = card.closest('.listing-link');
+                
+                if (category === "trending") {
+                    // Show all cards for trending
+                    if (cardLink) cardLink.style.display = "";
+                    card.style.display = "";
+                    visibleCount++;
+                } else {
+                    // Show only matching category (case-insensitive)
+                    if (category === cardCategory) {
+                        if (cardLink) cardLink.style.display = "";
+                        card.style.display = "";
+                        visibleCount++;
+                    } else {
+                        if (cardLink) cardLink.style.display = "none";
+                        card.style.display = "none";
+                    }
+                }
+            });
+            
+            // Log for debugging (can be removed)
+            console.log(`Filter "${category}" applied: ${visibleCount} listings visible`);
+        }
+
+        // Set "trending" as default active filter on page load
+        window.addEventListener("DOMContentLoaded", () => {
+            // Ensure all cards are visible initially
+            const cards = document.querySelectorAll(".listing-card");
+            cards.forEach(card => {
+                const cardLink = card.closest('.listing-link');
+                if (cardLink) cardLink.style.display = "";
+                card.style.display = "";
+            });
+            
+            // Apply trending filter
+            const trendingFilter = document.querySelector('.filter[data-category="trending"]');
+            if (trendingFilter) {
+                applyFilter(trendingFilter);
+            }
+        });
+
+        // Add click event to all filters
+        filters.forEach(filter => {
+            filter.addEventListener("click", () => {
+                applyFilter(filter);
+            });
+        });
+    </script>

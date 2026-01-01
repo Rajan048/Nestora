@@ -1,0 +1,176 @@
+<% layout("/layouts/boilerplate") %>
+
+    <div class="row mt-3">
+
+        <!-- TITLE -->
+        <div class="col-8 offset-2">
+            <h3>
+                <%= listing.title %>
+            </h3>
+        </div>
+
+        <!-- LISTING CARD -->
+        <div class="card col-6 offset-3 show-card listing-card mt-3">
+            <img src="<%= listing.image.url %>" class="card-img-top show-img" alt="Listing Image">
+
+            <div class="card-body">
+                <p class="card-text">
+                    Owned by: <i>
+                        <%= listing.owner.username %>
+                    </i>
+                </p>
+
+                <p class="card-text">
+                    <%= listing.description %>
+                </p>
+
+                <p class="card-text">
+                    &#8377; <%= Number(listing.price).toLocaleString("en-IN") %> / night
+                </p>
+
+                <p class="card-text">
+                    <% 
+                        const city = listing.city ? listing.city.trim() : '';
+                        const location = listing.location ? listing.location.trim() : '';
+                        const country = listing.country ? listing.country.trim() : '';
+                        
+                        // If city and location are the same, only show city
+                        if (city && location && city.toLowerCase() === location.toLowerCase()) {
+                    %>
+                        <%= city %>, <%= country %>
+                    <% } else if (city && location && city.toLowerCase() !== location.toLowerCase()) { %>
+                        <%= city %>, <%= location %>, <%= country %>
+                    <% } else if (city) { %>
+                        <%= city %>, <%= country %>
+                    <% } else if (location) { %>
+                        <%= location %>, <%= country %>
+                    <% } else { %>
+                        <%= country %>
+                    <% } %>
+                </p>
+                
+                <% if (listing.nearbyPlaces && listing.nearbyPlaces.length > 0) { %>
+                    <p class="card-text">
+                        <strong>Nearby Places:</strong>
+                        <% listing.nearbyPlaces.forEach((place, index) => { %>
+                            <span class="badge bg-secondary me-1"><%= place %></span>
+                        <% }); %>
+                    </p>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- EDIT / DELETE (OWNER ONLY) -->
+        <% if (currUser && listing.owner._id.equals(currUser._id)) { %>
+            <div class="col-6 offset-3 mt-3 d-flex justify-content-between">
+                <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">
+                    Edit
+                </a>
+
+                <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
+                    <button class="btn btn-dark">Delete</button>
+                </form>
+            </div>
+            <% } %>
+
+                <!-- BOOKING FORM (NOT OWNER) -->
+                <% if (currUser && !listing.owner._id.equals(currUser._id)) { %>
+                    <div class="col-6 offset-3 mt-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h4 class="mb-3">Book This Place</h4>
+
+                                <form action="/bookings/<%= listing._id %>" method="POST">
+
+                                    <label class="form-label">Check In</label>
+                                    <input type="date" name="checkIn" class="form-control" required>
+
+                                    <label class="form-label mt-2">Check Out</label>
+                                    <input type="date" name="checkOut" class="form-control" required>
+
+                                    <label class="form-label mt-2">Guests</label>
+                                    <input type="number" name="guests" min="1" class="form-control" required>
+
+                                    <button class="btn btn-danger mt-3 w-100">
+                                        Book Now
+                                    </button>
+
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <% } %>
+
+                        <!-- REVIEWS SECTION -->
+                        <div class="col-8 offset-2 mt-4">
+                            <hr>
+
+                            <% if (currUser) { %>
+                                <h4>Leave a Review</h4>
+
+                                <form action="/listings/<%= listing._id %>/reviews" method="POST"
+                                    class="needs-validation" novalidate>
+
+                                    <label class="form-label">Rating</label>
+                                    <fieldset class="starability-slot">
+                                        <input type="radio" name="review[rating]" id="rating-1" value="1" required />
+                                        <label for="rating-1" title="Terrible"></label>
+                                        <input type="radio" name="review[rating]" id="rating-2" value="2" />
+                                        <label for="rating-2" title="Not good"></label>
+                                        <input type="radio" name="review[rating]" id="rating-3" value="3" />
+                                        <label for="rating-3" title="Average"></label>
+                                        <input type="radio" name="review[rating]" id="rating-4" value="4" />
+                                        <label for="rating-4" title="Very good"></label>
+                                        <input type="radio" name="review[rating]" id="rating-5" value="5" />
+                                        <label for="rating-5" title="Amazing"></label>
+                                    </fieldset>
+
+                                    <div class="mb-3 mt-3">
+                                        <label class="form-label">Comment</label>
+                                        <textarea name="review[comment]" class="form-control" rows="4"
+                                            required></textarea>
+                                        <div class="invalid-feedback">
+                                            Please add a comment.
+                                        </div>
+                                    </div>
+
+                                    <button class="btn btn-outline-dark">
+                                        Submit
+                                    </button>
+                                </form>
+
+                                <hr>
+                                <% } %>
+
+                                    <h5>All Reviews</h5>
+
+                                    <div class="row">
+                                        <% for (let review of listing.reviews) { %>
+                                            <div class="card col-5 ms-3 mb-3">
+                                                <div class="card-body">
+                                                    <h6>@<%= review.author.username %>
+                                                    </h6>
+
+                                                    <p class="starability-result" data-rating="<%= review.rating %>">
+                                                    </p>
+
+                                                    <p>
+                                                        <%= review.comment %>
+                                                    </p>
+                                                </div>
+
+                                                <% if (currUser && review.author._id.equals(currUser._id)) { %>
+                                                    <form
+                                                        action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"
+                                                        method="POST" class="mb-2 ms-2">
+                                                        <button class="btn btn-sm btn-dark">
+                                                            Delete
+                                                        </button>
+                                                    </form>
+                                                    <% } %>
+                                            </div>
+                                            <% } %>
+                                    </div>
+                        </div>
+
+    </div>
