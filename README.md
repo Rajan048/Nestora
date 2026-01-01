@@ -56,7 +56,7 @@ wanderlust/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/wanderlust.git
+   git clone https://github.com/Rajan048/wanderlust.git
    ```
 
 2. **Open the project folder**
