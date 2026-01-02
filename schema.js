@@ -4,9 +4,12 @@ module.exports.listingSchema = Joi.object({
     listing: Joi.object({
         title: Joi.string().required(),
         description: Joi.string().required(),
-        location: Joi.string().required(),
-        city: Joi.string().required(),
-        country: Joi.string().required(),
+        address: Joi.string().required(),
+        location: Joi.string().allow('', null).optional(),
+        city: Joi.string().allow('', null).optional(),
+        country: Joi.string().allow('', null).optional(),
+        lat: Joi.number().allow('', null).optional(),
+        lon: Joi.number().allow('', null).optional(),
         price: Joi.number().required().min(0),
         category: Joi.string().valid(
             "trending", "rooms", "cities", "mountains", "castles", 

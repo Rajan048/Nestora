@@ -9,7 +9,7 @@ const userController = require("../controllers/users.js");
 
 
 router.route("/signup")
-    .get(userController.renderSignupFrom)
+    .get(userController.renderSignupForm)
     .post(wrapAsync(userController.signup))
 
 

@@ -3,11 +3,12 @@
 <div class="container mt-4">
     <div class="row">
         <div class="col-12">
-            <h2 class="mb-4">📊 Admin Panel - All Bookings</h2>
+            <h2 class="mb-4">🏠 Host Panel - Bookings for My Listings</h2>
             
             <% if (bookings.length === 0) { %>
                 <div class="alert alert-info">
-                    <p>No bookings found.</p>
+                    <p>You don't have any bookings for your listings yet.</p>
+                    <a href="/listings/new" class="btn btn-primary">Create a Listing</a>
                 </div>
             <% } else { %>
                 <div class="table-responsive">
@@ -15,8 +16,8 @@
                         <thead class="table-dark">
                             <tr>
                                 <th>Booking ID</th>
-                                <th>Customer</th>
-                                <th>Listing</th>
+                                <th>Guest</th>
+                                <th>My Listing</th>
                                 <th>Check In</th>
                                 <th>Check Out</th>
                                 <th>Guests</th>
@@ -35,8 +36,13 @@
                                         <small class="text-muted"><%= booking.user.email %></small>
                                     </td>
                                     <td>
-                                        <strong><%= booking.listing.title %></strong><br>
-                                        <small class="text-muted"><%= booking.listing.location %></small>
+                                        <% if (booking.listing) { %>
+                                            <strong><%= booking.listing.title %></strong><br>
+                                            <small class="text-muted"><%= booking.listing.address || 'Location not available' %></small>
+                                        <% } else { %>
+                                            <strong class="text-danger">Listing Deleted</strong><br>
+                                            <small class="text-muted">This listing no longer exists</small>
+                                        <% } %>
                                     </td>
                                     <td><%= new Date(booking.checkIn).toLocaleDateString() %></td>
                                     <td><%= new Date(booking.checkOut).toLocaleDateString() %></td>

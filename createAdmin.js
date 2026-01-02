@@ -12,15 +12,19 @@ async function createAdmin() {
     let admin = await User.findOne({ username: "wanderlust_admin" });
 
     if (admin) {
-      console.log("⚠️ Admin already exists:", admin);
+      // Update existing admin to have isAdmin flag
+      admin.isAdmin = true;
+      await admin.save();
+      console.log("✅ Admin updated with isAdmin flag:", admin.username);
     } else {
       admin = new User({
         username: "wanderlust_admin",
         email: "admin@wanderlust.com",
+        isAdmin: true
       });
 
       await User.register(admin, "admin123");
-      console.log("🎉 Admin created successfully:", admin);
+      console.log("🎉 Admin created successfully:", admin.username);
     }
   } catch (err) {
     console.log("❌ Error creating admin:", err);

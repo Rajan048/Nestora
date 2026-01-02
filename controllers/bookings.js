@@ -2,22 +2,6 @@ const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const User = require("../models/user");
 
-// ADMIN: View all bookings
-module.exports.adminBookings = async (req, res) => {
-  try {
-    const allBookings = await Booking.find({})
-      .populate("listing")
-      .populate("user")
-      .sort({ createdAt: -1 });
-    
-    res.render("bookings/admin.ejs", { bookings: allBookings });
-  } catch (err) {
-    console.error("Error fetching admin bookings:", err);
-    req.flash("error", "Error loading bookings");
-    res.redirect("/listings");
-  }
-};
-
 // CUSTOMER: View user's own bookings
 module.exports.userBookings = async (req, res) => {
   try {
@@ -30,13 +14,55 @@ module.exports.userBookings = async (req, res) => {
       user: req.user._id,
       checkOut: { $gte: today } // Only bookings where checkOut >= today
     })
-      .populate("listing")
+      .populate({
+        path: "listing",
+        select: "title address image"
+      })
       .sort({ createdAt: -1 });
     
-    res.render("bookings/user.ejs", { bookings: userBookings });
+    // Filter out bookings where listing is null (deleted)
+    const validBookings = userBookings.filter(booking => booking.listing);
+    
+    res.render("bookings/user.ejs", { bookings: validBookings });
   } catch (err) {
     console.error("Error fetching user bookings:", err);
     req.flash("error", "Error loading your bookings");
+    res.redirect("/listings");
+  }
+};
+
+// HOST: View bookings for listings owned by the user
+module.exports.hostBookings = async (req, res) => {
+  try {
+    // Find all listings owned by the current user
+    const userListings = await Listing.find({ owner: req.user._id }).select("_id");
+    const listingIds = userListings.map(listing => listing._id);
+
+    if (listingIds.length === 0) {
+      return res.render("bookings/host.ejs", { bookings: [] });
+    }
+
+    // Find all bookings for these listings
+    const hostBookings = await Booking.find({
+      listing: { $in: listingIds }
+    })
+      .populate({
+        path: "listing",
+        select: "title address image"
+      })
+      .populate({
+        path: "user",
+        select: "username email"
+      })
+      .sort({ createdAt: -1 });
+
+    // Filter out bookings where listing or user is null (deleted)
+    const validBookings = hostBookings.filter(booking => booking.listing && booking.user);
+
+    res.render("bookings/host.ejs", { bookings: validBookings });
+  } catch (err) {
+    console.error("Error fetching host bookings:", err);
+    req.flash("error", "Error loading your host bookings");
     res.redirect("/listings");
   }
 };

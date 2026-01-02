@@ -3,20 +3,60 @@ const Schema = mongoose.Schema;
 const Review = require("./review");
 const { cloudinary } = require("../cloudConfig");
 
+// LISTING SCHEMA
 const listingSchema = new Schema({
     title: {
         type: String,
         required: true,
+        trim: true
     },
     description: String,
+
     image: {
         url: String,
         filename: String,
     },
-    price: Number,
-    location: String,
-    city: String,
-    country: String,
+
+    price: {
+        type: Number,
+        min: 0
+    },
+
+    location: {
+        type: String,
+        trim: true
+    },
+
+    city: {
+        type: String,
+        trim: true
+    },
+
+    country: {
+        type: String,
+        trim: true
+    },
+
+    // 🌍 REQUIRED FOR MAP
+    geometry: {
+        type: {
+            type: String,
+            enum: ["Point"],
+            default: "Point"
+        },
+        coordinates: {
+            type: [Number], // [longitude, latitude]
+            default: [77.1025, 28.7041] // Default: Delhi if no geocode
+        }
+    },
+
+    address: {
+        type: String,
+        required: true,
+        trim: true
+    },
+
+
     nearbyPlaces: [String],
 
     category: {
@@ -38,7 +78,7 @@ const listingSchema = new Schema({
             "lakeside"
         ],
         default: "trending",
-        set: function(value) {
+        set: function (value) {
             if (!value) return "trending";
             const normalized = value.toLowerCase().trim();
             const categoryMap = {
@@ -59,7 +99,7 @@ const listingSchema = new Schema({
                 "urban stays": "urban",
                 "urban": "urban",
                 "historic": "historic",
-                "lakeside": "lakeside",
+                "lakeside": "lakeside"
             };
             return categoryMap[normalized] || "trending";
         }
@@ -67,23 +107,24 @@ const listingSchema = new Schema({
 
     reviews: [{
         type: Schema.Types.ObjectId,
-        ref: "Review",
+        ref: "Review"
     }],
 
     owner: {
         type: Schema.Types.ObjectId,
         ref: "User",
+        required: true
     }
 });
 
-// Cleanup reviews + Cloudinary image on delete
-listingSchema.post("findOneAndDelete", async (listing) => {
+// 🧹 Cleanup on Delete — Reviews + Image
+listingSchema.post("findOneAndDelete", async function (listing) {
     if (!listing) return;
 
-    // Delete associated reviews
+    // Delete connected reviews
     await Review.deleteMany({ _id: { $in: listing.reviews } });
 
-    // Delete Cloudinary image (if exists)
+    // Delete cloudinary image
     if (listing.image && listing.image.filename) {
         await cloudinary.uploader.destroy(listing.image.filename);
         console.log("🗑 Cloudinary image deleted:", listing.image.filename);
@@ -91,6 +132,133 @@ listingSchema.post("findOneAndDelete", async (listing) => {
 });
 
 module.exports = mongoose.model("Listing", listingSchema);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// const mongoose = require("mongoose");
+// const Schema = mongoose.Schema;
+// const Review = require("./review");
+// const { cloudinary } = require("../cloudConfig");
+
+// const listingSchema = new Schema({
+//     title: {
+//         type: String,
+//         required: true,
+//     },
+//     description: String,
+//     image: {
+//         url: String,
+//         filename: String,
+//     },
+//     price: Number,
+//     location: String,
+//     city: String,
+//     country: String,
+//     nearbyPlaces: [String],
+
+//     category: {
+//         type: String,
+//         enum: [
+//             "trending",
+//             "rooms",
+//             "cities",
+//             "mountains",
+//             "castles",
+//             "pools",
+//             "camping",
+//             "farms",
+//             "arctic",
+//             "beach",
+//             "cabins",
+//             "urban",
+//             "historic",
+//             "lakeside"
+//         ],
+//         default: "trending",
+//         set: function(value) {
+//             if (!value) return "trending";
+//             const normalized = value.toLowerCase().trim();
+//             const categoryMap = {
+//                 "trending": "trending",
+//                 "rooms": "rooms",
+//                 "iconic cities": "cities",
+//                 "cities": "cities",
+//                 "mountains": "mountains",
+//                 "castles": "castles",
+//                 "amazing pools": "pools",
+//                 "pools": "pools",
+//                 "camping": "camping",
+//                 "farms": "farms",
+//                 "arctic": "arctic",
+//                 "beachfront": "beach",
+//                 "beach": "beach",
+//                 "cabins": "cabins",
+//                 "urban stays": "urban",
+//                 "urban": "urban",
+//                 "historic": "historic",
+//                 "lakeside": "lakeside",
+//             };
+//             return categoryMap[normalized] || "trending";
+//         }
+//     },
+
+//     geometry: {
+//         type: {
+//             type: String,
+//             enum: ['Point'],
+//             default: 'Point'
+//         },  
+//         coordinates: {
+//             type: [Number],
+//             default: [77.1025, 28.7041] // Delhi default (lng, lat)
+//         }
+//     },
+
+
+
+//     reviews: [{
+//         type: Schema.Types.ObjectId,
+//         ref: "Review",
+//     }],
+
+//     owner: {
+//         type: Schema.Types.ObjectId,
+//         ref: "User",
+//     }
+// });
+
+// // Cleanup reviews + Cloudinary image on delete
+// listingSchema.post("findOneAndDelete", async (listing) => {
+//     if (!listing) return;
+
+//     // Delete associated reviews
+//     await Review.deleteMany({ _id: { $in: listing.reviews } });
+
+//     // Delete Cloudinary image (if exists)
+//     if (listing.image && listing.image.filename) {
+//         await cloudinary.uploader.destroy(listing.image.filename);
+//         console.log("🗑 Cloudinary image deleted:", listing.image.filename);
+//     }
+// });
+
+// module.exports = mongoose.model("Listing", listingSchema);
 
 
 

@@ -2,11 +2,11 @@ const express = require("express");
 const router = express.Router();
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
-const { isLoggedIn, isAdmin } = require("../middleware");
+const { isLoggedIn } = require("../middleware");
 const bookingController = require("../controllers/bookings");
 
-// ADMIN: View all bookings (specific route - must come before /:id)
-router.get("/admin", isLoggedIn, isAdmin, bookingController.adminBookings);
+// HOST: View bookings for listings owned by user (specific route - must come before /:id)
+router.get("/host", isLoggedIn, bookingController.hostBookings);
 
 // CUSTOMER: View user's own bookings (specific route - must come before /:id)
 router.get("/my-bookings", isLoggedIn, bookingController.userBookings);

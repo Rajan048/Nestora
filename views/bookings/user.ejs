@@ -13,13 +13,20 @@
             <% } else { %>
                 <div class="row">
                     <% for (let booking of bookings) { %>
+                        <% if (booking.listing) { %>
                         <div class="col-md-6 col-lg-4 mb-4">
                             <div class="card h-100">
-                                <img src="<%= booking.listing.image.url %>" class="card-img-top" alt="<%= booking.listing.title %>" style="height: 200px; object-fit: cover;">
+                                <% if (booking.listing.image && booking.listing.image.url) { %>
+                                    <img src="<%= booking.listing.image.url %>" class="card-img-top" alt="<%= booking.listing.title %>" style="height: 200px; object-fit: cover;">
+                                <% } else { %>
+                                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                                        <i class="fa-solid fa-image fa-3x text-white"></i>
+                                    </div>
+                                <% } %>
                                 <div class="card-body">
                                     <h5 class="card-title"><%= booking.listing.title %></h5>
                                     <p class="card-text text-muted">
-                                        <i class="fa-solid fa-location-dot"></i> <%= booking.listing.location %>, <%= booking.listing.country %>
+                                        <i class="fa-solid fa-location-dot"></i> <%= booking.listing.address || 'Location not available' %>
                                     </p>
                                     
                                     <hr>
@@ -88,6 +95,7 @@
                                 </div>
                             </div>
                         </div>
+                        <% } %>
                     <% } %>
                 </div>
                 

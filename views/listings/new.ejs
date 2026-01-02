@@ -1,80 +1,331 @@
 <% layout("/layouts/boilerplate") %>
 
+<style>
+  .suggestion-item {
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-top: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-size: 14px;
+  }
+  .suggestion-item:hover {
+    background: #f8f9fa;
+  }
+  .suggestion-item:first-child {
+    border-top: 1px solid #ddd;
+    border-radius: 4px 4px 0 0;
+  }
+  .suggestion-item:last-child {
+    border-radius: 0 0 4px 4px;
+  }
+  #suggestions {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    max-height: 300px;
+    overflow-y: auto;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    margin-top: -1px;
+  }
+  #mapContainer {
+    height: 350px;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  #map {
+    height: 100%;
+    width: 100%;
+  }
+</style>
+
 <div class="row mt-3">
-    <div class="col-8 offset-2">
-        <br>
-        <br>
+  <div class="col-8 offset-2">
+    <br />
+    <br />
     <h3>Create a New Listing</h3>
-    <form action="/listings" method="POST" class="needs-validation" novalidate enctype="multipart/form-data">
-        <div class="mb-3">
-            <label for="title" class="form-label">Title</label>
-            <input type="text" name="listing[title]" placeholder="Add a catchy title" class="form-control" required>
-            <div class="valid-feedback">Title looks good!</div>
-        </div>
-        <div class="mb-3">
-            <label for="description" class="form-label">Description</label>
-            <textarea name="listing[description]" placeholder="Enter description" rows="4" cols="40"
-                class="form-control" required></textarea>
-            <div class="invalid-feedback">Please enter a short description</div>
-        </div>
-        <div class="mb-3">
-            <label for="image" class="form-label">Upload Listing Image</label>
-            <input type="file" name="listing[image]" class="form-control" required>
-            
-        </div>
-        <div class="mb-3">
-            <label for="price" class="form-label">Price</label>
-            <input type="number" name="listing[price]" placeholder="1200" class="form-control" required min="0" step="0.01">
-            <div class="invalid-feedback">Price should be valid</div>
-        </div>
-        
-        <div class="row">
-            <div class="mb-3 col-md-4">
-                <label for="location" class="form-label">State/Province</label>
-                <input type="text" name="listing[location]" placeholder="Uttar Pradesh" class="form-control" required>
-                <div class="invalid-feedback">State/Province should be valid</div>
-            </div>
-            <div class="mb-3 col-md-4">
-                <label for="city" class="form-label">City</label>
-                <input type="text" name="listing[city]" placeholder="Agra" class="form-control" required>
-                <div class="invalid-feedback">City name should be valid</div>
-            </div>
-            <div class="mb-3 col-md-4">
-                <label for="country" class="form-label">Country</label>
-                <input type="text" name="listing[country]" placeholder="India" class="form-control" required>
-                <div class="invalid-feedback">Country name should be valid</div>
-            </div>
-        </div>
-        
-        <div class="mb-3">
-            <label for="nearbyPlaces" class="form-label">Nearby Places (comma-separated)</label>
-            <input type="text" name="listing[nearbyPlaces]" placeholder="Taj Mahal, Agra Fort, Fatehpur Sikri" class="form-control">
-            <small class="form-text text-muted">Enter nearby attractions or places separated by commas</small>
-        </div>
-        
-        <div class="mb-3">
-            <label for="category" class="form-label">Category</label>
-            <select name="listing[category]" class="form-control" required>
-                <option value="trending">Trending</option>
-                <option value="rooms">Rooms</option>
-                <option value="cities">Iconic Cities</option>
-                <option value="mountains">Mountains</option>
-                <option value="castles">Castles</option>
-                <option value="pools">Amazing Pools</option>
-                <option value="camping">Camping</option>
-                <option value="farms">Farms</option>
-                <option value="arctic">Arctic</option>
-                <option value="beach">Beachfront</option>
-                <option value="cabins">Cabins</option>
-                <option value="urban">Urban Stays</option>
-                <option value="historic">Historic</option>
-                <option value="lakeside">Lakeside</option>
-            </select>
-            <div class="invalid-feedback">Please select a category</div>
-        </div>
-        <br>
-            
-        <button class="btn btn-dark add-btn mt-3">Add</button>
+    <form
+      action="/listings"
+      method="POST"
+      class="needs-validation"
+      novalidate
+      enctype="multipart/form-data"
+      id="listingForm"
+    >
+      <div class="mb-3">
+        <label for="title" class="form-label">Title</label>
+        <input
+          type="text"
+          name="listing[title]"
+          placeholder="Add a catchy title"
+          class="form-control"
+          required
+        />
+        <div class="valid-feedback">Title looks good!</div>
+      </div>
+      <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea
+          name="listing[description]"
+          placeholder="Enter description"
+          rows="4"
+          cols="40"
+          class="form-control"
+          required
+        ></textarea>
+        <div class="invalid-feedback">Please enter a short description</div>
+      </div>
+      <div class="mb-3">
+        <label for="image" class="form-label">Upload Listing Image</label>
+        <input
+          type="file"
+          name="listing[image]"
+          class="form-control"
+          required
+        />
+      </div>
+      <div class="mb-3">
+        <label for="price" class="form-label">Price</label>
+        <input
+          type="number"
+          name="listing[price]"
+          placeholder="1200"
+          class="form-control"
+          required
+          min="0"
+          step="0.01"
+        />
+        <div class="invalid-feedback">Price should be valid</div>
+      </div>
+
+      <!-- Address Input with Autocomplete -->
+      <div class="mb-3 position-relative">
+        <label class="form-label">Full Address *</label>
+        <input
+          type="text"
+          name="listing[address]"
+          id="addressInput"
+          class="form-control"
+          placeholder="Start typing address (e.g., Taj Mahal, Agra, Uttar Pradesh, India)"
+          autocomplete="off"
+          required
+        />
+        <small class="form-text text-muted">Select an address from suggestions or drag the marker on the map</small>
+        <div id="suggestions" class="position-absolute w-100" style="z-index: 1000; display: none;"></div>
+      </div>
+
+      <!-- Hidden fields for coordinates -->
+      <input type="hidden" name="listing[lat]" id="latInput" />
+      <input type="hidden" name="listing[lon]" id="lonInput" />
+
+      <!-- Map Container -->
+      <div id="mapContainer" class="mb-3">
+        <div id="map"></div>
+      </div>
+
+      <div class="mb-3">
+        <label for="nearbyPlaces" class="form-label"
+          >Nearby Places (comma-separated)</label
+        >
+        <input
+          type="text"
+          name="listing[nearbyPlaces]"
+          placeholder="Taj Mahal, Agra Fort, Fatehpur Sikri"
+          class="form-control"
+        />
+        <small class="form-text text-muted"
+          >Enter nearby attractions or places separated by commas</small
+        >
+      </div>
+
+      <div class="mb-3">
+        <label for="category" class="form-label">Category</label>
+        <select name="listing[category]" class="form-control" required>
+          <option value="trending">Trending</option>
+          <option value="rooms">Rooms</option>
+          <option value="cities">Iconic Cities</option>
+          <option value="mountains">Mountains</option>
+          <option value="castles">Castles</option>
+          <option value="pools">Amazing Pools</option>
+          <option value="camping">Camping</option>
+          <option value="farms">Farms</option>
+          <option value="arctic">Arctic</option>
+          <option value="beach">Beachfront</option>
+          <option value="cabins">Cabins</option>
+          <option value="urban">Urban Stays</option>
+          <option value="historic">Historic</option>
+          <option value="lakeside">Lakeside</option>
+        </select>
+        <div class="invalid-feedback">Please select a category</div>
+      </div>
+      <br />
+
+      <button class="btn btn-dark add-btn mt-3">Add</button>
     </form>
-    </div>
+  </div>
 </div>
+
+<!-- Leaflet CSS and JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let map, marker;
+let selectedLat = null;
+let selectedLon = null;
+
+// Initialize map centered on India
+function initMap(lat = 28.7041, lon = 77.1025) {
+  if (map) {
+    map.remove();
+  }
+  
+  map = L.map('map').setView([lat, lon], 6);
+  
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  // Add draggable marker
+  marker = L.marker([lat, lon], { draggable: true }).addTo(map);
+  
+  // Update hidden fields when marker is dragged and reverse geocode
+  marker.on('dragend', function(e) {
+    const position = marker.getLatLng();
+    selectedLat = position.lat;
+    selectedLon = position.lng;
+    updateHiddenFields(selectedLat, selectedLon);
+    // Automatically get address for dragged location
+    reverseGeocode(selectedLat, selectedLon);
+  });
+  
+  // Update coordinates on click and reverse geocode
+  map.on('click', function(e) {
+    selectedLat = e.latlng.lat;
+    selectedLon = e.latlng.lng;
+    marker.setLatLng([selectedLat, selectedLon]);
+    updateHiddenFields(selectedLat, selectedLon);
+    // Automatically get address for clicked location
+    reverseGeocode(selectedLat, selectedLon);
+  });
+}
+
+function updateHiddenFields(lat, lon) {
+  document.getElementById('latInput').value = lat;
+  document.getElementById('lonInput').value = lon;
+}
+
+// Reverse geocode: Get address from coordinates
+async function reverseGeocode(lat, lon) {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1&accept-language=en`,
+      {
+        headers: {
+          'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+        }
+      }
+    );
+    const data = await res.json();
+    
+    if (data && data.display_name) {
+      document.getElementById('addressInput').value = data.display_name;
+    }
+  } catch (error) {
+    console.error('Error reverse geocoding:', error);
+  }
+}
+
+// Address autocomplete
+const input = document.getElementById("addressInput");
+const suggestionsBox = document.getElementById("suggestions");
+let timeout;
+
+input.addEventListener("input", () => {
+  clearTimeout(timeout);
+  const query = input.value.trim();
+  
+  if (!query || query.length < 3) {
+    suggestionsBox.style.display = "none";
+    suggestionsBox.innerHTML = "";
+    return;
+  }
+
+  timeout = setTimeout(async () => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q=${encodeURIComponent(query)}`,
+        {
+          headers: {
+            'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+          }
+        }
+      );
+      const data = await res.json();
+
+      suggestionsBox.innerHTML = "";
+
+      if (data.length === 0) {
+        suggestionsBox.style.display = "none";
+        return;
+      }
+
+      suggestionsBox.style.display = "block";
+
+      data.forEach(item => {
+        const div = document.createElement("div");
+        div.classList.add("suggestion-item");
+        div.innerHTML = `<strong>${item.display_name}</strong>`;
+        div.onclick = () => {
+          input.value = item.display_name;
+          suggestionsBox.style.display = "none";
+          
+          // Update map and marker
+          const lat = parseFloat(item.lat);
+          const lon = parseFloat(item.lon);
+          selectedLat = lat;
+          selectedLon = lon;
+          
+          map.setView([lat, lon], 13);
+          marker.setLatLng([lat, lon]);
+          updateHiddenFields(lat, lon);
+        };
+        suggestionsBox.appendChild(div);
+      });
+    } catch (error) {
+      console.error('Error fetching suggestions:', error);
+      suggestionsBox.style.display = "none";
+    }
+  }, 300);
+});
+
+// Hide suggestions when clicking outside
+document.addEventListener('click', (e) => {
+  if (!input.contains(e.target) && !suggestionsBox.contains(e.target)) {
+    suggestionsBox.style.display = "none";
+  }
+});
+
+// Form validation - ensure coordinates are set
+document.getElementById('listingForm').addEventListener('submit', function(e) {
+  const lat = document.getElementById('latInput').value;
+  const lon = document.getElementById('lonInput').value;
+  
+  if (!lat || !lon) {
+    e.preventDefault();
+    alert('Please select a valid location from the suggestions or click on the map to set coordinates.');
+    return false;
+  }
+});
+
+// Initialize map on page load
+document.addEventListener('DOMContentLoaded', function() {
+  initMap();
+});
+</script>
