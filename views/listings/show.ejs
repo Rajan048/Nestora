@@ -1,170 +1,209 @@
 <% layout("/layouts/boilerplate") %>
 
-<div class="row mt-3">
+    <div class="row mt-3">
 
-    <!-- TITLE -->
-    <div class="col-8 offset-2">
-        <h3><%= listing.title %></h3>
-    </div>
-
-    <!-- LISTING CARD -->
-    <div class="card col-6 offset-3 show-card listing-card mt-3">
-        <img src="<%= listing.image.url %>" class="card-img-top show-img" alt="Listing Image">
-
-        <div class="card-body">
-            <p class="card-text">
-                Owned by: <i><%= listing.owner.username %></i>
-            </p>
-
-            <p class="card-text"><%= listing.description %></p>
-
-            <p class="card-text">
-                &#8377; <%= Number(listing.price).toLocaleString("en-IN") %> / night
-            </p>
-
-            <!-- FULL ADDRESS -->
-            <% if (listing.address) { %>
-                <p class="card-text">
-                    <i class="bi bi-geo-alt-fill"></i>
-                    <%= listing.address %>
-                </p>
-            <% } %>
-
-            <% if (listing.nearbyPlaces && listing.nearbyPlaces.length > 0) { %>
-                <p class="card-text">
-                    <strong>Nearby Places:</strong>
-                    <% listing.nearbyPlaces.forEach((place) => { %>
-                        <span class="badge bg-secondary me-1"><%= place %></span>
-                    <% }); %>
-                </p>
-            <% } %>
+        <!-- TITLE -->
+        <div class="col-8 offset-2">
+            <h3>
+                <%= listing.title %>
+            </h3>
         </div>
-    </div>
 
-    <!-- MAP -->
-    <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2) { %>
-    <div class="col-6 offset-3 mt-3">
-        <div id="map" style="height: 350px; width: 100%;" class="rounded shadow-sm"></div>
-    </div>
-    <% } %>
+        <!-- LISTING CARD -->
+        <div class="col-8 offset-2 show-card mt-3">
+            <div class="card listing-card">
+                <img src="<%= listing.image.url %>" class="card-img-top show-img" alt="Listing Image"
+                    onerror="this.src='/images/no-image.png'; this.onerror=null;">
 
-    <!-- OWNER ACTIONS -->
-    <% if (currUser && listing.owner._id.equals(currUser._id)) { %>
-        <div class="col-6 offset-3 mt-3 d-flex justify-content-between">
-            <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">Edit</a>
-            <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
-                <button class="btn btn-dark">Delete</button>
-            </form>
-        </div>
-    <% } %>
+                <div class="card-body px-0">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="owner-info">
+                            <h5 class="mb-0">Hosted by <%= listing.owner.username %>
+                            </h5>
+                            <p class="text-muted mb-0 small">Superhost · 5 years hosting</p>
+                        </div>
+                    </div>
 
-    <!-- BOOKING -->
-    <% if (currUser && !listing.owner._id.equals(currUser._id)) { %>
-        <div class="col-6 offset-3 mt-4">
-            <div class="card">
-                <div class="card-body">
-                    <h4 class="mb-3">Book This Place</h4>
+                    <hr class="my-4">
 
-                    <form action="/bookings/<%= listing._id %>" method="POST">
-                        <label class="form-label">Check In</label>
-                        <input type="date" name="checkIn" class="form-control" required>
+                    <div class="description-section">
+                        <h4 class="h5 fw-bold">About this space</h4>
+                        <p class="card-text text-secondary">
+                            <%= listing.description %>
+                        </p>
+                    </div>
 
-                        <label class="form-label mt-2">Check Out</label>
-                        <input type="date" name="checkOut" class="form-control" required>
+                    <hr class="my-4">
 
-                        <label class="form-label mt-2">Guests</label>
-                        <input type="number" name="guests" min="1" class="form-control" required>
+                    <div class="pricing-section">
+                        <h4 class="h5 fw-bold">Pricing Details</h4>
+                        <p class="card-text fs-5">
+                            <span class="fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
+                            <span class="text-muted fw-normal">/ night</span>
+                        </p>
+                    </div>
 
-                        <button class="btn btn-danger mt-3 w-100">Book Now</button>
-                    </form>
+                    <% if (listing.address || (listing.nearbyPlaces && listing.nearbyPlaces.length> 0)) { %>
+                        <hr class="my-4">
+                        <div class="location-highlights">
+                            <h4 class="h5 fw-bold">Location Highlights</h4>
+
+                            <% if (listing.address) { %>
+                                <p class="card-text mb-2">
+                                    <i class="fa-solid fa-location-dot me-2 text-danger"></i>
+                                    <%= listing.address %>
+                                </p>
+                                <% } %>
+
+                                    <% if (listing.nearbyPlaces && listing.nearbyPlaces.length> 0) { %>
+                                        <div class="d-flex flex-wrap gap-2 mt-3">
+                                            <% listing.nearbyPlaces.forEach((place)=> { %>
+                                                <span
+                                                    class="badge rounded-pill border text-dark bg-light px-3 py-2 fw-normal">
+                                                    <i class="fa-solid fa-map-pin me-1 text-muted"></i>
+                                                    <%= place %>
+                                                </span>
+                                                <% }); %>
+                                        </div>
+                                        <% } %>
+                        </div>
+                        <% } %>
                 </div>
             </div>
         </div>
-    <% } %>
 
-    <!-- REVIEWS -->
-    <div class="col-8 offset-2 mt-4">
-        <hr>
+        <!-- MAP -->
+        <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length===2) { %>
+            <div class="col-6 offset-3 mt-3">
+                <div id="map" style="height: 350px; width: 100%;" class="rounded shadow-sm"></div>
+            </div>
+            <% } %>
 
-        <% if (currUser) { %>
-            <h4>Leave a Review</h4>
-
-            <form action="/listings/<%= listing._id %>/reviews" method="POST">
-                <label class="form-label">Rating</label>
-                <fieldset class="starability-slot">
-                    <% for (let i = 1; i <= 5; i++) { %>
-                        <input type="radio" name="review[rating]" value="<%= i %>" id="rating-<%= i %>">
-                        <label for="rating-<%= i %>"></label>
-                    <% } %>
-                </fieldset>
-
-                <label class="form-label mt-3">Comment</label>
-                <textarea name="review[comment]" class="form-control" rows="3" required></textarea>
-
-                <button class="btn btn-outline-dark mt-2">Submit</button>
-            </form>
-
-            <hr>
-        <% } %>
-
-        <h5>All Reviews</h5>
-
-        <div class="row">
-            <% listing.reviews.forEach((review) => { %>
-                <div class="card col-5 ms-3 mb-3">
-                    <div class="card-body">
-                        <h6>@<%= review.author.username %></h6>
-                        <p class="starability-result" data-rating="<%= review.rating %>"></p>
-                        <p><%= review.comment %></p>
-                    </div>
-
-                    <% if (currUser && review.author._id.equals(currUser._id)) { %>
-                        <form action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" method="POST">
-                            <button class="btn btn-sm btn-dark m-2">Delete</button>
+                <!-- OWNER ACTIONS -->
+                <% if (currUser && listing.owner._id.equals(currUser._id)) { %>
+                    <div class="col-6 offset-3 mt-3 d-flex justify-content-between">
+                        <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">Edit</a>
+                        <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
+                            <button class="btn btn-dark">Delete</button>
                         </form>
+                    </div>
                     <% } %>
-                </div>
-            <% }) %>
-        </div>
+
+                        <!-- BOOKING -->
+                        <% if (currUser && !listing.owner._id.equals(currUser._id)) { %>
+                            <div class="col-6 offset-3 mt-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h4 class="mb-3">Book This Place</h4>
+
+                                        <form action="/bookings/<%= listing._id %>" method="POST">
+                                            <label class="form-label">Check In</label>
+                                            <input type="date" name="checkIn" class="form-control" required>
+
+                                            <label class="form-label mt-2">Check Out</label>
+                                            <input type="date" name="checkOut" class="form-control" required>
+
+                                            <label class="form-label mt-2">Guests</label>
+                                            <input type="number" name="guests" min="1" class="form-control" required>
+
+                                            <button class="btn btn-danger mt-3 w-100">Book Now</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            <% } %>
+
+                                <!-- REVIEWS -->
+                                <div class="col-8 offset-2 mt-4">
+                                    <hr>
+
+                                    <% if (currUser) { %>
+                                        <h4>Leave a Review</h4>
+
+                                        <form action="/listings/<%= listing._id %>/reviews" method="POST">
+                                            <label class="form-label">Rating</label>
+                                            <fieldset class="starability-slot">
+                                                <% for (let i=1; i <=5; i++) { %>
+                                                    <input type="radio" name="review[rating]" value="<%= i %>"
+                                                        id="rating-<%= i %>">
+                                                    <label for="rating-<%= i %>"></label>
+                                                    <% } %>
+                                            </fieldset>
+
+                                            <label class="form-label mt-3">Comment</label>
+                                            <textarea name="review[comment]" class="form-control" rows="3"
+                                                required></textarea>
+
+                                            <button class="btn btn-outline-dark mt-2">Submit</button>
+                                        </form>
+
+                                        <hr>
+                                        <% } %>
+
+                                            <h5>All Reviews</h5>
+
+                                            <div class="row">
+                                                <% listing.reviews.forEach((review)=> { %>
+                                                    <div class="card col-5 ms-3 mb-3">
+                                                        <div class="card-body">
+                                                            <h6>@<%= review.author.username %>
+                                                            </h6>
+                                                            <p class="starability-result"
+                                                                data-rating="<%= review.rating %>"></p>
+                                                            <p>
+                                                                <%= review.comment %>
+                                                            </p>
+                                                        </div>
+
+                                                        <% if (currUser && review.author._id.equals(currUser._id)) { %>
+                                                            <form
+                                                                action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"
+                                                                method="POST">
+                                                                <button class="btn btn-sm btn-dark m-2">Delete</button>
+                                                            </form>
+                                                            <% } %>
+                                                    </div>
+                                                    <% }) %>
+                                            </div>
+                                </div>
     </div>
-</div>
 
-<!-- Map -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const geometry = JSON.parse(`<%- JSON.stringify(listing.geometry || null) %>`);
-        const mapElement = document.getElementById('map');
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const geometry = JSON.parse(`<%- JSON.stringify(listing.geometry || null) %>`);
+            const mapElement = document.getElementById('map');
 
-        if (!mapElement) {
-            return; // Map element doesn't exist, which is fine if geometry is missing
-        }
-
-        if (geometry && Array.isArray(geometry.coordinates) && geometry.coordinates.length === 2) {
-            const [lng, lat] = geometry.coordinates;
-            
-            // Validate coordinates
-            if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                console.error('Invalid coordinates:', lat, lng);
-                mapElement.innerHTML = '<p class="text-center text-muted p-3">Map location unavailable</p>';
-                return;
+            if (!mapElement) {
+                return; // Map element doesn't exist, which is fine if geometry is missing
             }
 
-            try {
-                const map = L.map('map').setView([lat, lng], 13);
+            if (geometry && Array.isArray(geometry.coordinates) && geometry.coordinates.length === 2) {
+                const [lng, lat] = geometry.coordinates;
 
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                    maxZoom: 19
-                }).addTo(map);
+                // Validate coordinates
+                if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                    console.error('Invalid coordinates:', lat, lng);
+                    mapElement.innerHTML = '<p class="text-center text-muted p-3">Map location unavailable</p>';
+                    return;
+                }
 
-                L.marker([lat, lng]).addTo(map).bindPopup(`<b><%= listing.title %></b><br><%= listing.address %>`);
-            } catch (error) {
-                console.error('Error initializing map:', error);
-                mapElement.innerHTML = '<p class="text-center text-muted p-3">Error loading map</p>';
+                try {
+                    const map = L.map('map').setView([lat, lng], 13);
+
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                        maxZoom: 19
+                    }).addTo(map);
+
+                    L.marker([lat, lng]).addTo(map).bindPopup(`<b><%= listing.title %></b><br><%= listing.address %>`);
+                } catch (error) {
+                    console.error('Error initializing map:', error);
+                    mapElement.innerHTML = '<p class="text-center text-muted p-3">Error loading map</p>';
+                }
             }
-        }
-    });
-</script>
+        });
+    </script>

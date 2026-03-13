@@ -1,30 +1,9 @@
-<style>
-    .search-btn{
-        background-color: #fe6872;
-        color: white;
-        border-radius: 25px;
-        padding: 0 1rem 0 1rem;
-    }
-    .search-btn:hover{
-        background-color: #fe6872;
-        color: white;
-    }
-    .search-btn i {
-        display: inline;
-        margin-right: 0.5rem;
-
-    }
-    .search-input{
-        border-radius: 25px;
-        padding: 0.5rem 3 rem 0.5rem 3rem;
-        
-    }
-</style>
+<!-- Navbar styles moved to style.css -->
 
 <nav class="navbar navbar-expand-md bg-body-light border-bottom sticky-top">
     <div class="container-fluid">
         <a class="navbar-brand" href="/listings"><i class="fa-solid fa-compass"></i></a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
@@ -35,8 +14,13 @@
 
             <div class="navbar-nav ms-auto">
                 <form class="d-flex" role="search" action="/listings" method="GET">
-                    <input class="form-control me-2 search-input" type="search" name="search" placeholder="Search destinations" value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>" />
-                    <button class="btn search-btn" type="submit"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+                    <input class="form-control me-2 search-input" type="search" name="search"
+                        placeholder="Search destinations"
+                        value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>" />
+                    <button class="btn search-btn" type="submit">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Search</span>
+                    </button>
                 </form>
             </div>
 
