@@ -52,17 +52,23 @@
                             , "cabins" : "cabins" , "urban stays" : "urban" , "urban" : "urban" , "historic"
                             : "historic" , "lakeside" : "lakeside" }; let categoryValue=map[cat] || "trending" ; %>
                             <div class="card col listing-card" data-category="<%= categoryValue %>">
-                                <img src="<%= listing.image.url %>" class="card-img-top" alt="Listing image"
-                                    onerror="this.src='/images/no-image.png'; this.onerror=null;">
-                                <div class="card-img-overlay"></div>
+                                <div class="img-container">
+                                    <img src="<%= listing.image.url %>" class="card-img-top" alt="Listing image"
+                                        onerror="this.src='/images/no-image.png'; this.onerror=null;">
+                                    <button class="heart-btn" aria-label="Save this listing" onclick="event.preventDefault(); this.classList.toggle('active'); this.querySelector('i').classList.toggle('fa-solid'); this.querySelector('i').classList.toggle('fa-regular'); if(this.classList.contains('active')) { this.style.color = 'var(--brand-color)'; this.style.textShadow = 'none'; } else { this.style.color = 'rgba(0,0,0,0.5)'; this.style.textShadow = '0px 0px 2px rgba(255, 255, 255, 0.8), 0px 0px 4px rgba(255, 255, 255, 0.3)'; }">
+                                        <i class="fa-regular fa-heart"></i>
+                                    </button>
+                                </div>
                                 <div class="card-body">
-                                    <p class="card-text">
-                                        <b>
+                                    <div class="card-text">
+                                        <p class="listing-title fw-bold">
                                             <%= listing.title %>
-                                        </b><br>
-                                        &#8377; <%= Number(listing.price).toLocaleString("en-IN") %> / night
+                                        </p>
+                                        <p class="listing-price text-dark">
+                                            <span class="fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>  shortly
                                             <span class="tax-info">+ 18% GST</span>
-                                    </p>
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
                     </a>

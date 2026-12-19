@@ -4,7 +4,7 @@ module.exports.listingSchema = Joi.object({
     listing: Joi.object({
         title: Joi.string().required(),
         description: Joi.string().required(),
-        address: Joi.string().required(),
+        address: Joi.string().allow('', null).optional(),
         location: Joi.string().allow('', null).optional(),
         city: Joi.string().allow('', null).optional(),
         country: Joi.string().allow('', null).optional(),

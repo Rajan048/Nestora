@@ -52,7 +52,6 @@ const listingSchema = new Schema({
 
     address: {
         type: String,
-        required: true,
         trim: true
     },
 

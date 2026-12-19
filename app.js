@@ -32,6 +32,7 @@ main()
   .catch((err) => console.log(err));
 
 async function main() {
+  mongoose.set("debug", true);
   await mongoose.connect(dbUrl);
 }
 

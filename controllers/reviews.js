@@ -2,45 +2,33 @@ const Listing = require("../models/listing");
 const Review = require("../models/review");
 
 module.exports.createReview = async(req, res)=>{
-  console.log(req.params.id);
-  let listing = await Listing.findById(req.params.id);
-  
-  // Normalize category before saving to avoid validation errors
-  if (listing.category) {
-    const normalized = String(listing.category).toLowerCase().trim();
-    const categoryMap = {
-      "trending": "trending",
-      "rooms": "rooms",
-      "iconic cities": "cities",
-      "cities": "cities",
-      "mountains": "mountains",
-      "castles": "castles",
-      "amazing pools": "pools",
-      "pools": "pools",
-      "camping": "camping",
-      "farms": "farms",
-      "arctic": "arctic",
-      "beachfront": "beach",
-      "beach": "beach",
-      "cabins": "cabins",
-      "urban stays": "urban",
-      "urban": "urban",
-      "historic": "historic",
-      "lakeside": "lakeside"
-    };
-    listing.category = categoryMap[normalized] || "trending";
-  } else {
-    listing.category = "trending";
+  try {
+    console.log("DIAGNOSTIC: Attempting to create review for listing ID:", req.params.id);
+    let newReview = new Review(req.body.review);
+    newReview.author = req.user._id;
+    
+    console.log("DIAGNOSTIC: Saving new review...");
+    await newReview.save();
+    console.log("DIAGNOSTIC: Review saved. Updating listing with ID:", req.params.id);
+    
+    // Directly push review ID to listing using findByIdAndUpdate to bypass all schema validations
+    const updatedListing = await Listing.findByIdAndUpdate(req.params.id, { $push: { reviews: newReview._id } });
+    
+    if (!updatedListing) {
+      console.error("DIAGNOSTIC: Listing not found during update!");
+      throw new Error("Listing not found");
+    }
+    
+    console.log("DIAGNOSTIC: Listing updated successfully.");
+    req.flash("success", "New Review Created!");
+    res.redirect(`/listings/${req.params.id}`);
+  } catch (err) {
+    console.error("DIAGNOSTIC CAUGHT ERROR:", err.name, "-", err.message);
+    if (err.errors) {
+       console.error("DIAGNOSTIC VALIDATION ERRORS:", Object.keys(err.errors));
+    }
+    throw err; // Re-throw to let the error handler show it
   }
-  
-  let newReview = new Review(req.body.review);
-  newReview.author = req.user._id;
-  listing.reviews.push(newReview);
-  await newReview.save();
-  await listing.save({ validateBeforeSave: true });
-  req.flash("success", "New Review Created!");
-
-  res.redirect(`/listings/${listing._id}`);
 };
 
 module.exports.destroyReview = async(req, res)=>{

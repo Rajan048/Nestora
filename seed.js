@@ -32,7 +32,7 @@ async function geocodeAddress(location, country) {
   } catch (error) {
     console.error(`Error geocoding ${location}, ${country}:`, error.message);
   }
-  
+
   // Return default if geocoding fails
   return {
     address: `${location}, ${country}`,
@@ -46,24 +46,24 @@ async function geocodeAddress(location, country) {
 async function seedDB() {
   try {
     await mongoose.connect(dbUrl);
-    console.log("🌍 Connected to MongoDB TEST database");
+    console.log("Connected to MongoDB TEST database");
 
-    console.log("🗑 Removing old listings...");
+    console.log("Removing old listings...");
     await Listing.deleteMany({});
 
     const admin = await User.findOne({ username: "wanderlust_admin" });
 
     if (!admin) {
-      console.log("❌ Admin not found! Run createAdmin.js first.");
+      console.log("Admin not found! Run createAdmin.js first.");
       return;
     }
 
-    console.log("📍 Geocoding addresses for listings...");
+    console.log("Geocoding addresses for listings...");
     const updatedListings = [];
 
     for (let listing of sampleListings) {
       const geoData = await geocodeAddress(listing.location, listing.country);
-      
+
       updatedListings.push({
         ...listing,
         owner: admin._id,
@@ -76,9 +76,9 @@ async function seedDB() {
     }
 
     await Listing.insertMany(updatedListings);
-    console.log(`🌱 Seeded ${updatedListings.length} listings successfully with addresses and coordinates!`);
+    console.log(`Seeded ${updatedListings.length} listings successfully with addresses and coordinates!`);
   } catch (err) {
-    console.error("❌ Error during seeding:", err);
+    console.error("Error during seeding:", err);
   } finally {
     mongoose.connection.close();
   }

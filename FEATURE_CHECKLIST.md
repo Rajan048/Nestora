@@ -1,4 +1,4 @@
-# Feature Checklist - Wanderlust Project
+# Feature Checklist - Nestora Project
 
 ## ✅ Fixed Issues
 

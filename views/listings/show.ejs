@@ -3,15 +3,15 @@
     <div class="row mt-3">
 
         <!-- TITLE -->
-        <div class="col-8 offset-2">
+        <div class="col-10 offset-1 col-md-8 offset-md-2">
             <h3>
                 <%= listing.title %>
             </h3>
         </div>
 
         <!-- LISTING CARD -->
-        <div class="col-8 offset-2 show-card mt-3">
-            <div class="card listing-card">
+        <div class="col-12 col-md-8 offset-md-2 show-card mt-3">
+            <div class="card border-0">
                 <img src="<%= listing.image.url %>" class="card-img-top show-img" alt="Listing Image"
                     onerror="this.src='/images/no-image.png'; this.onerror=null;">
 
@@ -74,14 +74,14 @@
 
         <!-- MAP -->
         <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length===2) { %>
-            <div class="col-6 offset-3 mt-3">
+            <div class="col-12 col-md-6 offset-md-3 mt-3">
                 <div id="map" style="height: 350px; width: 100%;" class="rounded shadow-sm"></div>
             </div>
             <% } %>
 
                 <!-- OWNER ACTIONS -->
                 <% if (currUser && listing.owner._id.equals(currUser._id)) { %>
-                    <div class="col-6 offset-3 mt-3 d-flex justify-content-between">
+                    <div class="col-12 col-md-6 offset-md-3 mt-3 d-flex justify-content-between">
                         <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">Edit</a>
                         <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
                             <button class="btn btn-dark">Delete</button>
@@ -91,22 +91,41 @@
 
                         <!-- BOOKING -->
                         <% if (currUser && !listing.owner._id.equals(currUser._id)) { %>
-                            <div class="col-6 offset-3 mt-4">
-                                <div class="card">
-                                    <div class="card-body">
-                                        <h4 class="mb-3">Book This Place</h4>
+                            <div class="col-12 col-md-8 offset-md-2 col-lg-6 offset-lg-3 mt-4 mb-4">
+                                <div class="card booking-card shadow-lg border-0 rounded-4 p-3 p-md-4" style="box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important; border: 1px solid rgb(221, 221, 221) !important;">
+                                    <div class="card-body p-0">
+                                        <div class="d-flex justify-content-between align-items-center mb-4">
+                                            <div>
+                                                <span class="fs-4 fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
+                                                <span class="text-muted fw-normal" style="font-size: 1rem;">night</span>
+                                            </div>
+                                        </div>
 
                                         <form action="/bookings/<%= listing._id %>" method="POST">
-                                            <label class="form-label">Check In</label>
-                                            <input type="date" name="checkIn" class="form-control" required>
+                                            <div class="border rounded-4 mb-3" style="border-color: #b0b0b0 !important; overflow: hidden;">
+                                                <div class="d-flex border-bottom" style="border-color: #b0b0b0 !important;">
+                                                    <div class="p-2 px-3 w-50 border-end" style="border-color: #b0b0b0 !important;">
+                                                        <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Check-In</label>
+                                                        <input type="date" name="checkIn" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
+                                                    </div>
+                                                    <div class="p-2 px-3 w-50">
+                                                        <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Checkout</label>
+                                                        <input type="date" name="checkOut" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
+                                                    </div>
+                                                </div>
+                                                <div class="p-2 px-3">
+                                                    <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Guests</label>
+                                                    <input type="number" name="guests" min="1" value="1" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem;" required>
+                                                </div>
+                                            </div>
 
-                                            <label class="form-label mt-2">Check Out</label>
-                                            <input type="date" name="checkOut" class="form-control" required>
-
-                                            <label class="form-label mt-2">Guests</label>
-                                            <input type="number" name="guests" min="1" class="form-control" required>
-
-                                            <button class="btn btn-danger mt-3 w-100">Book Now</button>
+                                            <button class="btn btn-danger w-100 py-3 fw-bold rounded-3 text-white" style="background: linear-gradient(to right, #E61E4D 0%, #E31C5F 50%, #D70466 100%); border: none; font-size: 1.1rem; transition: transform 0.2s;">
+                                                Reserve
+                                            </button>
+                                            
+                                            <div class="text-center mt-3">
+                                                <p class="text-muted mb-0" style="font-size: 0.9rem;">You won't be charged yet</p>
+                                            </div>
                                         </form>
                                     </div>
                                 </div>
@@ -114,7 +133,7 @@
                             <% } %>
 
                                 <!-- REVIEWS -->
-                                <div class="col-8 offset-2 mt-4">
+                                <div class="col-12 col-md-8 offset-md-2 mt-4">
                                     <hr>
 
                                     <% if (currUser) { %>
@@ -140,30 +159,40 @@
                                         <hr>
                                         <% } %>
 
-                                            <h5>All Reviews</h5>
+                                            <hr class="my-5">
+                                            <div class="d-flex align-items-center mb-4">
+                                                <i class="fa-solid fa-star fs-4 me-2"></i>
+                                                <h4 class="mb-0 fw-bold">Reviews • <%= listing.reviews.length %></h4>
+                                            </div>
 
-                                            <div class="row">
+                                            <div class="row g-4">
                                                 <% listing.reviews.forEach((review)=> { %>
-                                                    <div class="card col-5 ms-3 mb-3">
-                                                        <div class="card-body">
-                                                            <h6>@<%= review.author.username %>
-                                                            </h6>
-                                                            <p class="starability-result"
-                                                                data-rating="<%= review.rating %>"></p>
-                                                            <p>
-                                                                <%= review.comment %>
-                                                            </p>
+                                                    <div class="col-12 col-md-6">
+                                                        <div class="card h-100 border-0 rounded-4 p-4 review-card" style="box-shadow: 0 2px 12px rgba(0,0,0,0.06); background-color: #fcfcfc;">
+                                                            <div class="d-flex align-items-center mb-3">
+                                                                <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
+                                                                    <%= review.author.username.charAt(0).toUpperCase() %>
+                                                                </div>
+                                                                <div>
+                                                                    <h6 class="mb-0 fw-bold text-dark"><%= review.author.username %></h6>
+                                                                    <div class="d-flex align-items-center mt-1">
+                                                                        <p class="starability-result mb-0 me-2 shadow-sm" style="transform: scale(0.65); transform-origin: left;" data-rating="<%= review.rating %>"></p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="card-body p-0 mt-2">
+                                                                <p class="card-text text-secondary mb-3" style="font-size: 0.95rem; line-height: 1.5;">
+                                                                    <%= review.comment %>
+                                                                </p>
+                                                                <% if (currUser && review.author._id.equals(currUser._id)) { %>
+                                                                    <form action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" method="POST" class="mt-auto">
+                                                                        <button class="btn btn-sm btn-outline-danger px-3 py-1 rounded-pill" style="font-size: 0.8rem; border-width: 1.5px;">Delete</button>
+                                                                    </form>
+                                                                <% } %>
+                                                            </div>
                                                         </div>
-
-                                                        <% if (currUser && review.author._id.equals(currUser._id)) { %>
-                                                            <form
-                                                                action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"
-                                                                method="POST">
-                                                                <button class="btn btn-sm btn-dark m-2">Delete</button>
-                                                            </form>
-                                                            <% } %>
                                                     </div>
-                                                    <% }) %>
+                                                <% }) %>
                                             </div>
                                 </div>
     </div>

@@ -7,7 +7,7 @@ const dbUrl = process.env.ATLASDB_URL;
 async function createAdmin() {
   try {
     await mongoose.connect(dbUrl);
-    console.log("🌍 Connected to MongoDB TEST database");
+    console.log("Connected to MongoDB TEST database");
 
     let admin = await User.findOne({ username: "wanderlust_admin" });
 
@@ -15,7 +15,7 @@ async function createAdmin() {
       // Update existing admin to have isAdmin flag
       admin.isAdmin = true;
       await admin.save();
-      console.log("✅ Admin updated with isAdmin flag:", admin.username);
+      console.log("Admin updated with isAdmin flag:", admin.username);
     } else {
       admin = new User({
         username: "wanderlust_admin",
@@ -24,10 +24,10 @@ async function createAdmin() {
       });
 
       await User.register(admin, "admin123");
-      console.log("🎉 Admin created successfully:", admin.username);
+      console.log("Admin created successfully:", admin.username);
     }
   } catch (err) {
-    console.log("❌ Error creating admin:", err);
+    console.log("Error creating admin:", err);
   } finally {
     mongoose.connection.close();
   }
@@ -80,9 +80,9 @@ createAdmin();
 //       console.log("⚠️ Admin already exists:", admin);
 //     } else {
 //       // Create admin with password hashing via passport-local-mongoose
-//       admin = new User({ 
-//         username: "wanderlust_admin", 
-//         email: "admin@wanderlust.com" 
+//       admin = new User({
+//         username: "wanderlust_admin",
+//         email: "admin@wanderlust.com"
 //       });
 
 //       await User.register(admin, "admin123"); // password will be hashed
