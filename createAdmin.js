@@ -9,7 +9,7 @@ async function createAdmin() {
     await mongoose.connect(dbUrl);
     console.log("Connected to MongoDB TEST database");
 
-    let admin = await User.findOne({ username: "wanderlust_admin" });
+    let admin = await User.findOne({ username: "nestora_admin" });
 
     if (admin) {
       // Update existing admin to have isAdmin flag
@@ -18,8 +18,8 @@ async function createAdmin() {
       console.log("Admin updated with isAdmin flag:", admin.username);
     } else {
       admin = new User({
-        username: "wanderlust_admin",
-        email: "admin@wanderlust.com",
+        username: "nestora_admin",
+        email: "admin@nestora.com",
         isAdmin: true
       });
 
@@ -65,7 +65,7 @@ createAdmin();
 // const mongoose = require("mongoose");
 // const User = require("./models/user"); // Make sure path is correct
 
-// const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/wanderlust";
+// const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/nestora";
 
 // mongoose.connect(MONGO_URL)
 //   .then(() => console.log("✅ Connected to MongoDB"))
@@ -74,15 +74,15 @@ createAdmin();
 // const createAdmin = async () => {
 //   try {
 //     // Check if admin already exists
-//     let admin = await User.findOne({ username: "wanderlust_admin" });
+//     let admin = await User.findOne({ username: "nestora_admin" });
 
 //     if (admin) {
 //       console.log("⚠️ Admin already exists:", admin);
 //     } else {
 //       // Create admin with password hashing via passport-local-mongoose
 //       admin = new User({
-//         username: "wanderlust_admin",
-//         email: "admin@wanderlust.com"
+//         username: "nestora_admin",
+//         email: "admin@nestora.com"
 //       });
 
 //       await User.register(admin, "admin123"); // password will be hashed

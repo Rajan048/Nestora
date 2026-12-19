@@ -7,7 +7,7 @@ async function testProject() {
   try {
     // Test 1: Database Connection
     console.log("1. Testing database connection...");
-    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
+    await mongoose.connect("mongodb://127.0.0.1:27017/nestora");
     console.log("   ✅ Database connected\n");
 
     // Test 2: Load all models

@@ -94,9 +94,29 @@ module.exports.isAdmin = (req, res, next) => {
         return res.redirect("/login");
     }
     // Check if user is admin (either has isAdmin flag or is the original admin username)
-    if(!req.user.isAdmin && req.user.username !== "wanderlust_admin"){
+    if(!req.user.isAdmin && req.user.username !== "nestora_admin"){
         req.flash("error", "You do not have permission to access this page.");
         return res.redirect("/listings");
+    }
+    next();
+};
+
+module.exports.isHost = async (req, res, next) => {
+    if (!req.isAuthenticated()) {
+        req.session.redirectUrl = req.originalUrl;
+        req.flash("error", "You must be logged in to access host features!");
+        return res.redirect("/login");
+    }
+    if (!req.user.isHost) {
+        // Backward compatibility: if user already owns listings, promote to host
+        const ownsListing = await Listing.exists({ owner: req.user._id });
+        if (ownsListing) {
+            req.user.isHost = true;
+            await req.user.save();
+            return next();
+        }
+        req.flash("error", "Activate hosting first to access Host Dashboard and Listings.");
+        return res.redirect("/account/become-host");
     }
     next();
 };

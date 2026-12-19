@@ -1,0 +1,46 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+        <span class="badge text-bg-danger align-self-start mb-3 px-3 py-2">Nestora Hosting</span>
+        <h1 class="fw-bold mb-3">Turn your space into a Nestora stay</h1>
+        <p class="text-muted fs-5 mb-4">
+          Use your existing account (<%= user.email %>) to list properties, manage reservations, and track earnings — while still booking stays as a guest anytime.
+        </p>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <i data-lucide="home" class="text-danger mb-2"></i>
+              <h6 class="fw-semibold">List Your Space</h6>
+              <p class="small text-muted mb-0">Publish photos, pricing, and location in minutes.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <i data-lucide="calendar-check" class="text-danger mb-2"></i>
+              <h6 class="fw-semibold">Manage Reservations</h6>
+              <p class="small text-muted mb-0">View incoming guest bookings in one dashboard.</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <i data-lucide="repeat" class="text-danger mb-2"></i>
+              <h6 class="fw-semibold">One Account</h6>
+              <p class="small text-muted mb-0">Switch seamlessly between Guest and Host modes.</p>
+            </div>
+          </div>
+        </div>
+
+        <form action="/account/become-host" method="POST" class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-danger btn-lg px-4 rounded-3">
+            Activate Hosting & Create Listing
+          </button>
+          <a href="/listings" class="btn btn-outline-secondary btn-lg rounded-3">Maybe Later</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

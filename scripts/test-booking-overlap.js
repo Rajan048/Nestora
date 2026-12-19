@@ -5,7 +5,7 @@ const User = require("../models/user");
 
 async function testBookingOverlap() {
   try {
-    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
+    await mongoose.connect("mongodb://127.0.0.1:27017/nestora");
     console.log("Connected to database\n");
 
     // Find bookings with same listing and overlapping dates

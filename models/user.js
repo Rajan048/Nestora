@@ -7,13 +7,51 @@ const userSchema = new Schema({
     email: {
         type: String,
         required: true,
+        unique: true,
+        lowercase: true,
+        trim: true,
+    },
+    firebaseUid: {
+        type: String,
+        unique: true,
+        sparse: true,
+    },
+    authProvider: {
+        type: String,
+        enum: ["password", "google", "local"],
+        default: "password",
+    },
+    emailVerified: {
+        type: Boolean,
+        default: false,
+    },
+    isHost: {
+        type: Boolean,
+        default: false,
+    },
+    activeMode: {
+        type: String,
+        enum: ["guest", "host"],
+        default: "guest",
+    },
+    avatar: {
+        type: String,
+        default: "",
+    },
+    phone: {
+        type: String,
+        default: "",
+    },
+    bio: {
+        type: String,
+        default: "",
     },
     isAdmin: {
         type: Boolean,
         default: false
     }
     
-})
+});
 
 userSchema.plugin(passportLocalMongoose);
 

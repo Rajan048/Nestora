@@ -49,7 +49,7 @@ if (missingFiles.length === 0) {
 
 // Test 2: Check database connection
 console.log("2. Testing database connection...");
-mongoose.connect("mongodb://127.0.0.1:27017/wanderlust")
+mongoose.connect("mongodb://127.0.0.1:27017/nestora")
   .then(async () => {
     console.log("   ✅ Database connection successful");
     

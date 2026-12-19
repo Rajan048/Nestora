@@ -1,0 +1,71 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="container my-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Hosting Earnings</h2>
+      <p class="text-muted mb-0">Revenue summary across all your listed properties</p>
+    </div>
+    <a href="/account/host-dashboard" class="btn btn-outline-secondary rounded-3">Back to Dashboard</a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3">
+        <div class="card-body">
+          <div class="text-muted small">Base Earnings</div>
+          <h3 class="fw-bold text-success mb-0">&#8377; <%= Number(totalBase).toLocaleString("en-IN") %></h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3">
+        <div class="card-body">
+          <div class="text-muted small">GST Collected (18%)</div>
+          <h3 class="fw-bold mb-0">&#8377; <%= Number(totalGst).toLocaleString("en-IN") %></h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3">
+        <div class="card-body">
+          <div class="text-muted small">Gross Booking Volume</div>
+          <h3 class="fw-bold mb-0">&#8377; <%= Number(totalWithGst).toLocaleString("en-IN") %></h3>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% if (bookings.length === 0) { %>
+    <div class="alert alert-info rounded-4">No completed or upcoming bookings yet.</div>
+  <% } else { %>
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Property</th>
+              <th>Guest</th>
+              <th>Dates</th>
+              <th>Base Earnings</th>
+              <th>GST</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (let b of bookings) { %>
+              <tr>
+                <td class="fw-semibold"><%= b.listing.title %></td>
+                <td><%= b.user.username %></td>
+                <td><%= new Date(b.checkIn).toLocaleDateString() %> – <%= new Date(b.checkOut).toLocaleDateString() %></td>
+                <td class="text-success fw-semibold">&#8377; <%= Number(b.totalPrice).toLocaleString("en-IN") %></td>
+                <td>&#8377; <%= Number(b.gstAmount || b.totalPrice * 0.18).toLocaleString("en-IN") %></td>
+                <td>&#8377; <%= Number(b.totalPriceWithGST || b.totalPrice * 1.18).toLocaleString("en-IN") %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</div>

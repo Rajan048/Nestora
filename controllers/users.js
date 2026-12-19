@@ -1,47 +1,146 @@
 const User = require("../models/user");
+const { verifyFirebaseIdToken } = require("../config/firebaseAdmin");
 
+async function generateUniqueUsername(baseName, uid) {
+    const cleaned = (baseName || "user")
+        .trim()
+        .replace(/\s+/g, " ")
+        .slice(0, 40) || "user";
+
+    const existing = await User.findOne({ username: cleaned });
+    if (!existing) {
+        return cleaned;
+    }
+
+    const suffix = uid ? uid.slice(0, 5) : Math.random().toString(36).slice(2, 7);
+    let candidate = `${cleaned}_${suffix}`;
+    let counter = 1;
+    while (await User.findOne({ username: candidate })) {
+        candidate = `${cleaned}_${suffix}${counter}`;
+        counter += 1;
+    }
+    return candidate;
+}
 
 module.exports.renderSignupForm = (req, res) => {
     res.render("./users/signup.ejs");
 };
 
-
-module.exports.signup = async (req, res, next) => {
-    try {
-        let { username, email, password } = req.body;
-        const newUser = new User({ email, username });
-        const registeredUser = await User.register(newUser, password);
-        console.log(registeredUser);
-        req.login(registeredUser, (err) => {
-            if (err) {
-                return next(err);
-            }
-            req.flash("success", "Welcome to Nestora");
-            res.redirect("/listings");
-        });
-    }
-    catch (e) {
-        req.flash("error", e.message);
-        res.redirect("/signup");
-    }
-}
-
 module.exports.renderLoginForm = (req, res) => {
     res.render("./users/login.ejs");
 };
 
-module.exports.login = async (req, res) => {
-    req.flash("success", "Welcome back to Nestora!");
-    let redirectUrl = res.locals.redirectUrl || "/listings";
-    res.redirect(redirectUrl);
-}
+module.exports.firebaseAuth = async (req, res, next) => {
+    try {
+        const { idToken, displayName } = req.body || {};
+        if (!idToken || typeof idToken !== "string") {
+            return res.status(400).json({
+                ok: false,
+                message: "Missing Firebase ID token.",
+            });
+        }
+
+        const decoded = await verifyFirebaseIdToken(idToken);
+        const uid = decoded.uid;
+        const email = decoded.email ? decoded.email.toLowerCase().trim() : null;
+        const signInProvider = decoded.firebase?.sign_in_provider || "password";
+        const authProvider = signInProvider === "google.com" ? "google" : "password";
+
+        if (!email) {
+            return res.status(400).json({
+                ok: false,
+                message: "An email address is required to authenticate.",
+            });
+        }
+
+        // Prevent unverified email/password users from creating a MongoDB profile or accessing the site
+        if (!decoded.email_verified) {
+            return res.status(403).json({
+                ok: false,
+                code: "EMAIL_NOT_VERIFIED",
+                message: "Please verify your email address before accessing Nestora.",
+            });
+        }
+
+        let user = await User.findOne({ firebaseUid: uid });
+        let isNewUser = false;
+
+        if (!user) {
+            user = await User.findOne({ email });
+            if (user) {
+                user.firebaseUid = uid;
+                user.emailVerified = true;
+                if (!user.avatar && decoded.picture) {
+                    user.avatar = decoded.picture;
+                }
+                if (!user.authProvider || user.authProvider === "local") {
+                    user.authProvider = authProvider;
+                }
+                await user.save();
+            } else {
+                const preferredName = displayName || decoded.name || email.split("@")[0];
+                const username = await generateUniqueUsername(preferredName, uid);
+                user = new User({
+                    username,
+                    email,
+                    firebaseUid: uid,
+                    authProvider,
+                    emailVerified: true,
+                    avatar: decoded.picture || "",
+                });
+                await user.save();
+                isNewUser = true;
+            }
+        } else if (!user.emailVerified) {
+            user.emailVerified = true;
+            await user.save();
+        }
+
+        const redirectUrl = req.session.redirectUrl || "/listings";
+
+        // Regenerate session to prevent session fixation
+        req.session.regenerate((regenErr) => {
+            if (regenErr) {
+                return next(regenErr);
+            }
+            req.login(user, (loginErr) => {
+                if (loginErr) {
+                    return next(loginErr);
+                }
+                req.flash(
+                    "success",
+                    isNewUser ? "Welcome to Nestora!" : "Welcome back to Nestora!"
+                );
+                return res.json({
+                    ok: true,
+                    redirectUrl,
+                });
+            });
+        });
+    } catch (err) {
+        const statusCode = err.statusCode || 401;
+        return res.status(statusCode).json({
+            ok: false,
+            message: err.message || "Authentication failed.",
+        });
+    }
+};
 
 module.exports.logout = (req, res, next) => {
+    const wantsJson = req.xhr || req.headers.accept?.includes("application/json");
     req.logout((err) => {
         if (err) {
             return next(err);
         }
-        req.flash("success", "you are logged out now.")
-        res.redirect("/listings");
+        req.session.destroy((destroyErr) => {
+            if (destroyErr) {
+                return next(destroyErr);
+            }
+            res.clearCookie("connect.sid");
+            if (wantsJson) {
+                return res.json({ ok: true, redirectUrl: "/listings" });
+            }
+            return res.redirect("/listings");
+        });
     });
 };

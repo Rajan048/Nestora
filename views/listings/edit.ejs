@@ -201,7 +201,7 @@ async function reverseGeocode(lat, lon) {
       `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&addressdetails=1&accept-language=en`,
       {
         headers: {
-          'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+          'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
         }
       }
     );
@@ -236,7 +236,7 @@ input.addEventListener("input", () => {
         `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=en&q=${encodeURIComponent(query)}`,
         {
           headers: {
-            'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+            'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
           }
         }
       );

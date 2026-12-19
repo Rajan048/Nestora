@@ -95,7 +95,7 @@ async function addRandomAddresses() {
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(randomAddress)}`,
           {
             headers: {
-              'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+              'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
             }
           }
         );
@@ -117,7 +117,7 @@ async function addRandomAddresses() {
             `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(simpleAddress)}`,
             {
               headers: {
-                'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+                'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
               }
             }
           );

@@ -18,7 +18,7 @@
                 <div class="card-body px-0">
                     <div class="d-flex align-items-center mb-3">
                         <div class="owner-info">
-                            <h5 class="mb-0">Hosted by <%= listing.owner.username %>
+                            <h5 class="mb-0">Hosted by <%= listing.owner ? listing.owner.username : 'Nestora Host' %>
                             </h5>
                             <p class="text-muted mb-0 small">Superhost · 5 years hosting</p>
                         </div>
@@ -80,17 +80,29 @@
             <% } %>
 
                 <!-- OWNER ACTIONS -->
-                <% if (currUser && listing.owner._id.equals(currUser._id)) { %>
+                <% const isListingOwner = Boolean(currUser && listing.owner && listing.owner._id && listing.owner._id.equals(currUser._id)); %>
+                <% if (isListingOwner) { %>
                     <div class="col-12 col-md-6 offset-md-3 mt-3 d-flex justify-content-between">
                         <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">Edit</a>
                         <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
                             <button class="btn btn-dark">Delete</button>
                         </form>
                     </div>
-                    <% } %>
+
+                    <!-- SELF-BOOKING RESTRICTION NOTICE -->
+                    <div class="col-12 col-md-8 offset-md-2 col-lg-6 offset-lg-3 mt-4 mb-4">
+                        <div class="alert alert-warning border rounded-4 p-3 mb-0 d-flex align-items-center gap-2" role="alert">
+                            <i data-lucide="shield-alert" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                            <div>
+                                <strong>You cannot book your own property.</strong>
+                                <div class="small text-muted">This property belongs to your account. You can still book properties listed by other hosts.</div>
+                            </div>
+                        </div>
+                    </div>
+                <% } %>
 
                         <!-- BOOKING -->
-                        <% if (currUser && !listing.owner._id.equals(currUser._id)) { %>
+                        <% if (currUser && !isListingOwner) { %>
                             <div class="col-12 col-md-8 offset-md-2 col-lg-6 offset-lg-3 mt-4 mb-4">
                                 <div class="card booking-card shadow-lg border-0 rounded-4 p-3 p-md-4" style="box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important; border: 1px solid rgb(221, 221, 221) !important;">
                                     <div class="card-body p-0">

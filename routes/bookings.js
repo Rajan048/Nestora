@@ -1,12 +1,13 @@
 const express = require("express");
 const router = express.Router();
+const mongoose = require("mongoose");
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
-const { isLoggedIn } = require("../middleware");
+const { isLoggedIn, isHost } = require("../middleware");
 const bookingController = require("../controllers/bookings");
 
 // HOST: View bookings for listings owned by user (specific route - must come before /:id)
-router.get("/host", isLoggedIn, bookingController.hostBookings);
+router.get("/host", isLoggedIn, isHost, bookingController.hostBookings);
 
 // CUSTOMER: View user's own bookings (specific route - must come before /:id)
 router.get("/my-bookings", isLoggedIn, bookingController.userBookings);
@@ -14,25 +15,49 @@ router.get("/my-bookings", isLoggedIn, bookingController.userBookings);
 // CREATE BOOKING
 router.post("/:id", isLoggedIn, async (req, res) => {
   const listingId = req.params.id;
+  const wantsJson =
+    req.xhr ||
+    req.headers.accept?.includes("application/json") ||
+    req.is("application/json");
+
+  const fail = (status, message, redirectTo = `/listings/${listingId}`) => {
+    if (wantsJson) {
+      return res.status(status).json({ ok: false, message });
+    }
+    if (status === 403) {
+      return res.status(403).render("error.ejs", { message });
+    }
+    req.flash("error", message);
+    return res.redirect(redirectTo);
+  };
+
   try {
+    // 1. Validate property ID
+    if (!mongoose.Types.ObjectId.isValid(listingId)) {
+      return fail(400, "Invalid property ID.", "/listings");
+    }
+
+    // 2. Retrieve requested property from database
+    const listing = await Listing.findById(listingId);
+    if (!listing) {
+      return fail(404, "Listing not found", "/listings");
+    }
+
+    // 3. Validate property owner reference
+    if (!listing.owner || !mongoose.Types.ObjectId.isValid(listing.owner)) {
+      return fail(400, "Property owner information is missing or invalid.", "/listings");
+    }
+
+    // 4. Prevent owner from booking their own property (regardless of Guest/Host mode)
+    if (listing.owner.equals(req.user._id)) {
+      return fail(403, "You cannot book your own property.");
+    }
+
     const { checkIn, checkOut, guests } = req.body;
 
     // Validate input
     if (!checkIn || !checkOut || !guests) {
-      req.flash("error", "Please fill in all fields");
-      return res.redirect(`/listings/${listingId}`);
-    }
-
-    const listing = await Listing.findById(listingId);
-    if (!listing) {
-      req.flash("error", "Listing not found");
-      return res.redirect("/listings");
-    }
-
-    // ❌ OWNER CANNOT BOOK OWN LISTING
-    if (listing.owner.equals(req.user._id)) {
-      req.flash("error", "You cannot book your own listing");
-      return res.redirect(`/listings/${listingId}`);
+      return fail(400, "Please fill in all fields");
     }
 
     // ❌ INVALID DATES

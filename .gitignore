@@ -7,3 +7,7 @@ node_modules/
 # Ignore environment files
 .env
 
+# Ignore Firebase service account keys
+*firebase-adminsdk*.json
+serviceAccountKey.json
+

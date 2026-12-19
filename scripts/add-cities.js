@@ -79,7 +79,7 @@ function getCityFromLocation(location, country) {
 
 async function addCities() {
   try {
-    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
+    await mongoose.connect("mongodb://127.0.0.1:27017/nestora");
     console.log("Connected to database\n");
 
     const listings = await Listing.find({});

@@ -20,7 +20,7 @@ async function testServerStart() {
     console.log("=== TESTING SERVER STARTUP ===\n");
     
     // Connect to database first
-    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
+    await mongoose.connect("mongodb://127.0.0.1:27017/nestora");
     console.log("✅ Database connected");
     
     // Test all imports

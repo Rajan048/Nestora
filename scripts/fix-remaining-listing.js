@@ -10,14 +10,14 @@ async function fixRemaining() {
     // Find listings with default coordinates or missing addresses
     const listings = await Listing.find({
       $or: [
-        { 
-          "geometry.coordinates": [77.1025, 28.7041] 
+        {
+          "geometry.coordinates": [77.1025, 28.7041]
         },
-        { 
-          address: { $exists: false } 
+        {
+          address: { $exists: false }
         },
-        { 
-          address: "" 
+        {
+          address: ""
         }
       ]
     });
@@ -51,13 +51,13 @@ async function fixRemaining() {
 
     for (let listing of listings) {
       const randomAddress = simpleAddresses[Math.floor(Math.random() * simpleAddresses.length)];
-      
+
       try {
         const geoResponse = await fetch(
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(randomAddress)}`,
           {
             headers: {
-              'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+              'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
             }
           }
         );
@@ -70,20 +70,20 @@ async function fixRemaining() {
             coordinates: [Number(geoData[0].lon), Number(geoData[0].lat)]
           };
           await listing.save();
-          console.log(`✅ Updated: "${listing.title}" with address: ${geoData[0].display_name}`);
+          console.log(`Updated: "${listing.title}" with address: ${geoData[0].display_name}`);
           updated++;
         }
 
         await new Promise(resolve => setTimeout(resolve, 1000));
       } catch (error) {
-        console.error(`❌ Error updating "${listing.title}":`, error.message);
+        console.error(`Error updating "${listing.title}":`, error.message);
       }
     }
 
-    console.log(`\n✨ Updated ${updated} listings!`);
+    console.log(`\nUpdated ${updated} listings!`);
 
   } catch (err) {
-    console.error("❌ Error:", err);
+    console.error("Error:", err);
   } finally {
     mongoose.connection.close();
   }

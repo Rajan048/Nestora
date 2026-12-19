@@ -1,6 +1,6 @@
-# 🌍 Wanderlust
+# 🌍 Nestora
 
-A full-stack **Wanderlust** web application inspired by **Airbnb**, built using **Node.js**, **Express.js**, and **MongoDB**.  
+A full-stack **Nestora** web application inspired by **Airbnb**, built using **Node.js**, **Express.js**, and **MongoDB**.  
 It allows users to explore travel listings, create their own listings, upload images, and share reviews through a modern and interactive interface.
 
 ---
@@ -36,7 +36,7 @@ It allows users to explore travel listings, create their own listings, upload im
 ## 📂 Project Structure
 
 ```
-wanderlust/
+nestora/
 │
 ├── controllers/
 ├── routes/
@@ -61,7 +61,7 @@ wanderlust/
 
 2. **Open the project folder**
    ```bash
-   cd wanderlust
+   cd nestora
    ```
 
 3. **Install dependencies**

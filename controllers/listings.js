@@ -88,7 +88,7 @@ module.exports.createListing = async (req, res) => {
         `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(newListing.address)}`,
         {
           headers: {
-            'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+            'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
           }
         }
       );
@@ -106,6 +106,13 @@ module.exports.createListing = async (req, res) => {
     }
 
     await newListing.save();
+
+    if (!req.user.isHost) {
+      req.user.isHost = true;
+      req.user.activeMode = "host";
+      await req.user.save();
+    }
+
     req.flash("success", "Listing created successfully!");
     res.redirect("/listings");
 
@@ -180,7 +187,7 @@ module.exports.updateListing = async (req, res) => {
           `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(req.body.listing.address)}`,
           {
             headers: {
-              'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+              'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
             }
           }
         );

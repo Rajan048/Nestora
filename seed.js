@@ -14,7 +14,7 @@ async function geocodeAddress(location, country) {
       `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(query)}`,
       {
         headers: {
-          'User-Agent': 'Wanderlust-App/1.0 (admin@wanderlust.com)'
+          'User-Agent': 'Nestora-App/1.0 (admin@nestora.com)'
         }
       }
     );
@@ -51,7 +51,7 @@ async function seedDB() {
     console.log("Removing old listings...");
     await Listing.deleteMany({});
 
-    const admin = await User.findOne({ username: "wanderlust_admin" });
+    const admin = await User.findOne({ username: "nestora_admin" });
 
     if (!admin) {
       console.log("Admin not found! Run createAdmin.js first.");
@@ -123,7 +123,7 @@ seedDB();
 // const { data: sampleListings } = require("./init/data");
 
 // mongoose
-//   .connect("mongodb://127.0.0.1:27017/wanderlust")
+//   .connect("mongodb://127.0.0.1:27017/nestora")
 //   .then(() => console.log("📌 Connected to DB"))
 //   .catch((err) => console.log(err));
 
@@ -132,7 +132,7 @@ seedDB();
 //     console.log("🗑 Removing old listings...");
 //     await Listing.deleteMany({});
 
-//     const admin = await User.findOne({ username: "wanderlust_admin" });
+//     const admin = await User.findOne({ username: "nestora_admin" });
 
 //     if (!admin) {
 //       console.log("❌ Admin not found! Please run createAdmin.js first.");
