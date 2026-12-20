@@ -1,0 +1,168 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="nestora-page container my-4 my-md-5">
+  <section class="page-hero mb-4">
+    <span class="page-eyebrow">Company</span>
+    <h1 class="page-hero-title">Contact Us</h1>
+    <p class="page-hero-subtitle">
+      Have a question about a booking, your account, or hosting? Send us a message and it will be saved directly for review.
+    </p>
+  </section>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="page-card">
+        <div id="contactAlert" class="alert d-none" role="alert"></div>
+
+        <form id="contactForm" action="/contact" method="POST" class="needs-validation" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="contactName" class="form-label fw-semibold">Full Name *</label>
+              <input
+                type="text"
+                id="contactName"
+                name="name"
+                class="form-control"
+                value="<%= currUser ? currUser.username : '' %>"
+                placeholder="Your name"
+                required
+              >
+            </div>
+            <div class="col-md-6">
+              <label for="contactEmail" class="form-label fw-semibold">Email Address *</label>
+              <input
+                type="email"
+                id="contactEmail"
+                name="email"
+                class="form-control"
+                value="<%= currUser ? currUser.email : '' %>"
+                placeholder="you@example.com"
+                required
+              >
+            </div>
+            <div class="col-md-6">
+              <label for="contactCategory" class="form-label fw-semibold">Issue Category *</label>
+              <select id="contactCategory" name="category" class="form-select" required>
+                <% const categories = ["General Inquiry", "Booking & Reservations", "Cancellation & Refunds", "Account & Login", "Hosting & Listings", "Safety & Trust", "Careers"]; %>
+                <% categories.forEach((cat) => { %>
+                  <option value="<%= cat %>" <%= (typeof preselectedCategory !== 'undefined' && preselectedCategory === cat) ? 'selected' : '' %>><%= cat %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="contactSubject" class="form-label fw-semibold">Subject *</label>
+              <input
+                type="text"
+                id="contactSubject"
+                name="subject"
+                class="form-control"
+                placeholder="Brief summary of your question"
+                required
+              >
+            </div>
+            <div class="col-12">
+              <label for="contactMessage" class="form-label fw-semibold">Message *</label>
+              <textarea
+                id="contactMessage"
+                name="message"
+                rows="5"
+                class="form-control"
+                placeholder="Tell us how we can help..."
+                required
+                minlength="10"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button id="contactSubmitBtn" type="submit" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold d-inline-flex align-items-center gap-2">
+              <span class="spinner-border spinner-border-sm d-none" id="contactSpinner" role="status" aria-hidden="true"></span>
+              <span id="contactSubmitText">Send Message</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="page-card mb-3">
+        <div class="page-icon-chip mb-3"><i data-lucide="life-buoy"></i></div>
+        <h3 class="h6 fw-bold">Quick Help</h3>
+        <p class="small text-secondary mb-3">Before sending a message, you may find an immediate answer in our searchable Help Center.</p>
+        <a href="/help-center" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold">Visit Help Center</a>
+      </div>
+      <div class="page-card">
+        <div class="page-icon-chip mb-3"><i data-lucide="shield"></i></div>
+        <h3 class="h6 fw-bold">Safety & Security</h3>
+        <p class="small text-secondary mb-3">Reporting suspicious listings or account concerns? Select <strong>Safety & Trust</strong> in the form category.</p>
+        <a href="/safety-information" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">Safety Information</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const form = document.getElementById("contactForm");
+    const alertBox = document.getElementById("contactAlert");
+    const btn = document.getElementById("contactSubmitBtn");
+    const spinner = document.getElementById("contactSpinner");
+    const btnText = document.getElementById("contactSubmitText");
+    if (!form) return;
+
+    const showAlert = (msg, type) => {
+      alertBox.className = `alert alert-${type}`;
+      alertBox.textContent = msg;
+      alertBox.classList.remove("d-none");
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.classList.add("d-none");
+
+      if (!form.checkValidity()) {
+        form.classList.add("was-validated");
+        return;
+      }
+
+      btn.disabled = true;
+      spinner.classList.remove("d-none");
+      btnText.textContent = "Sending...";
+
+      const payload = {
+        name: document.getElementById("contactName").value.trim(),
+        email: document.getElementById("contactEmail").value.trim(),
+        category: document.getElementById("contactCategory").value,
+        subject: document.getElementById("contactSubject").value.trim(),
+        message: document.getElementById("contactMessage").value.trim(),
+      };
+
+      try {
+        const res = await fetch("/contact", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || "Could not send message. Please check your entries.");
+        }
+        showAlert(
+          `${data.message} Reference ID: #${data.referenceId}`,
+          "success"
+        );
+        form.reset();
+        form.classList.remove("was-validated");
+      } catch (err) {
+        showAlert(err.message || "Something went wrong. Please try again.", "danger");
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add("d-none");
+        btnText.textContent = "Send Message";
+      }
+    });
+  })();
+</script>

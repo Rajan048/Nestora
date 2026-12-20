@@ -139,6 +139,9 @@ app.use("/bookings", bookingRoutes);
 const accountRoutes = require("./routes/account");
 app.use("/account", accountRoutes);
 
+const pagesRoutes = require("./routes/pages");
+app.use("/", pagesRoutes);
+
 app.use("/", userRouter);
 
 // CATCH ROUTES FOR UNDEFINED PATHS

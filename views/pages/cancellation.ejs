@@ -1,0 +1,58 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="nestora-page container my-4 my-md-5">
+  <section class="page-hero mb-5">
+    <span class="page-eyebrow">Support</span>
+    <h1 class="page-hero-title">Cancellation Options</h1>
+    <p class="page-hero-subtitle">
+      Understand how reservation cancellations currently work on Nestora.
+    </p>
+  </section>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="page-card h-100">
+        <h2 class="h4 fw-bold mb-3">How to Cancel a Booking</h2>
+        <ol class="page-list">
+          <li>Log in to your Nestora account and open the <strong>Account</strong> dropdown in the top-right navbar.</li>
+          <li>Select <strong>My Bookings</strong> to view your active reservations.</li>
+          <li>Click <strong>Cancel Booking</strong> on the eligible reservation card.</li>
+          <li>Review the property name and dates inside the confirmation dialog, then click <strong>Yes, Cancel Booking</strong>.</li>
+        </ol>
+
+        <hr class="my-4">
+
+        <h3 class="h5 fw-bold mb-2">What Happens When You Cancel</h3>
+        <ul class="page-list mb-0">
+          <li>Nestora verifies that you own the booking and that the check-in date has not yet passed.</li>
+          <li>Once confirmed, the reservation is immediately cancelled and removed from your active bookings list.</li>
+          <li>The status badge and summary counts on your My Bookings page update immediately.</li>
+          <li>Bookings whose check-in date has already started or passed cannot be cancelled through the dashboard.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="page-card mb-4">
+        <div class="page-icon-chip mb-3"><i data-lucide="info"></i></div>
+        <h3 class="h5 fw-bold mb-2">Before You Cancel</h3>
+        <ul class="page-list mb-0">
+          <li>Double-check your check-in and check-out dates and guest count.</li>
+          <li>Verify the property title and reference ID in the cancellation modal.</li>
+          <li>Keep in mind that cancellation removes your reservation and frees those dates for other guests.</li>
+        </ul>
+      </div>
+
+      <div class="page-card">
+        <div class="page-icon-chip mb-3"><i data-lucide="help-circle"></i></div>
+        <h3 class="h5 fw-bold mb-2">Refund Policy Note</h3>
+        <p class="text-secondary small mb-3">
+          Automated online payment processing and tiered refund deadlines are <strong>not currently configured</strong> in this platform build. Refund eligibility terms must be confirmed with the platform operator before live commercial launch.
+        </p>
+        <a href="/contact?category=Cancellation+%26+Refunds" class="btn btn-outline-dark rounded-pill px-4 btn-sm fw-semibold">
+          Contact Support
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

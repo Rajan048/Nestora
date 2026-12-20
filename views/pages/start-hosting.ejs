@@ -1,0 +1,66 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="nestora-page container my-4 my-md-5">
+  <section class="page-hero page-hero-split mb-5">
+    <div>
+      <span class="page-eyebrow">Nestora Hosting</span>
+      <h1 class="page-hero-title">Share your space with the world</h1>
+      <p class="page-hero-subtitle">
+        List your apartment, villa, cabin, or room using your existing Nestora account. Switch between Guest and Host modes whenever you like — no separate login needed.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <% if (currUser && currUser.isHost) { %>
+          <a href="/account/host-dashboard" class="btn btn-danger btn-lg rounded-pill px-4 fw-semibold">Go to Host Dashboard</a>
+          <a href="/listings/new" class="btn btn-outline-dark btn-lg rounded-pill px-4 fw-semibold">Add a Listing</a>
+        <% } else if (currUser) { %>
+          <a href="/account/become-host" class="btn btn-danger btn-lg rounded-pill px-4 fw-semibold">Start Hosting</a>
+        <% } else { %>
+          <a href="/signup?redirect=%2Faccount%2Fbecome-host" class="btn btn-danger btn-lg rounded-pill px-4 fw-semibold">Start Hosting</a>
+          <a href="/login?redirect=%2Faccount%2Fbecome-host" class="btn btn-outline-dark btn-lg rounded-pill px-4 fw-semibold">Log in to Host</a>
+        <% } %>
+      </div>
+    </div>
+    <div class="page-hero-card">
+      <h3 class="h6 fw-bold mb-3">What You Get as a Host</h3>
+      <ul class="page-list mb-0">
+        <li>Upload up to 4 optimized property photos with instant preview.</li>
+        <li>Pin exact locations via search, live geolocation, or map drag.</li>
+        <li>Host Dashboard with reservations and earnings summaries.</li>
+        <li>Automatic dynamic hosting duration badge based on your first listing date.</li>
+      </ul>
+    </div>
+  </section>
+
+  <h2 class="h4 fw-bold mb-3">How Hosting Works</h2>
+  <div class="row g-4 mb-5">
+    <div class="col-md-4">
+      <div class="page-card h-100">
+        <div class="step-badge mb-3">1</div>
+        <h3 class="h5 fw-bold">Activate Hosting</h3>
+        <p class="text-secondary mb-0">Use your regular Nestora account and click Start Hosting to unlock Host Mode and the Host Dashboard.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="page-card h-100">
+        <div class="step-badge mb-3">2</div>
+        <h3 class="h5 fw-bold">Create Your Listing</h3>
+        <p class="text-secondary mb-0">Add title, description, nightly price, category, 1–4 photos, and pinpoint the exact address on the interactive map.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="page-card h-100">
+        <div class="step-badge mb-3">3</div>
+        <h3 class="h5 fw-bold">Manage Reservations</h3>
+        <p class="text-secondary mb-0">View incoming guest bookings in My Reservations, track earnings, and edit your listings anytime.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-cta-banner">
+    <div>
+      <h3 class="h4 fw-bold mb-1">Want tips before you publish?</h3>
+      <p class="text-muted mb-0">Browse our practical guides on photography, pricing, and guest readiness.</p>
+    </div>
+    <a href="/host-resources" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-semibold">View Host Resources</a>
+  </div>
+</div>

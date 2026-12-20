@@ -16,7 +16,7 @@ module.exports.userBookings = async (req, res) => {
     })
       .populate({
         path: "listing",
-        select: "title address image"
+        select: "title address image images location country"
       })
       .sort({ createdAt: -1 });
     
@@ -48,7 +48,7 @@ module.exports.hostBookings = async (req, res) => {
     })
       .populate({
         path: "listing",
-        select: "title address image"
+        select: "title address image images location country"
       })
       .populate({
         path: "user",
@@ -69,41 +69,60 @@ module.exports.hostBookings = async (req, res) => {
 
 // CUSTOMER: Cancel booking
 module.exports.cancelBooking = async (req, res) => {
+  const wantsJson =
+    req.xhr ||
+    req.headers.accept?.includes("application/json") ||
+    req.is("application/json");
+
+  const respondError = (status, message) => {
+    if (wantsJson) {
+      return res.status(status).json({ ok: false, message });
+    }
+    req.flash("error", message);
+    return res.redirect("/bookings/my-bookings");
+  };
+
   try {
     const { id } = req.params;
     const booking = await Booking.findById(id);
-    
+
     if (!booking) {
-      req.flash("error", "Booking not found");
-      return res.redirect("/bookings/my-bookings");
+      return respondError(404, "Booking not found");
     }
-    
+
     // Check if user owns this booking
     if (!booking.user.equals(req.user._id)) {
-      req.flash("error", "You can only cancel your own bookings");
-      return res.redirect("/bookings/my-bookings");
+      return respondError(403, "You can only cancel your own bookings");
     }
-    
+
     // Check if booking is in the past
     const checkInDate = new Date(booking.checkIn);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     if (checkInDate < today) {
-      req.flash("error", "Cannot cancel a booking that has already started or passed");
-      return res.redirect("/bookings/my-bookings");
+      return respondError(
+        400,
+        "Cannot cancel a booking that has already started or passed"
+      );
     }
-    
+
     // Delete the booking
     await Booking.findByIdAndDelete(id);
-    
+
+    if (wantsJson) {
+      return res.json({
+        ok: true,
+        bookingId: id,
+        message: "Booking cancelled successfully.",
+      });
+    }
+
     req.flash("success", "Booking cancelled successfully!");
-    res.redirect("/bookings/my-bookings");
-    
+    return res.redirect("/bookings/my-bookings");
   } catch (err) {
     console.error("Error cancelling booking:", err);
-    req.flash("error", "Error cancelling booking");
-    res.redirect("/bookings/my-bookings");
+    return respondError(500, "Error cancelling booking. Please try again.");
   }
 };
 

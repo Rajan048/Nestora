@@ -1,0 +1,39 @@
+<!-- Reusable Delete Listing Confirmation Modal -->
+<div id="deleteListingModal" class="nestora-modal-backdrop d-none" role="dialog" aria-modal="true" aria-labelledby="deleteListingModalTitle">
+  <div class="nestora-modal-dialog">
+    <div class="nestora-modal-icon">
+      <i data-lucide="trash-2"></i>
+    </div>
+    <h3 id="deleteListingModalTitle" class="nestora-modal-title">Delete this listing?</h3>
+    <p class="nestora-modal-desc">
+      Are you sure you want to permanently delete this property? This action cannot be undone.
+    </p>
+    <div class="nestora-modal-summary d-flex align-items-center gap-3 text-start">
+      <img
+        id="deleteListingPreviewImg"
+        src=""
+        alt="Listing preview"
+        class="rounded-3 object-fit-cover flex-shrink-0 d-none"
+        style="width: 60px; height: 60px;"
+      >
+      <div class="min-w-0 flex-grow-1">
+        <div class="fw-semibold text-dark text-truncate" id="deleteListingTitle">Property Name</div>
+        <div class="small text-muted text-truncate" id="deleteListingLocation"></div>
+      </div>
+    </div>
+    <div class="nestora-modal-actions">
+      <button type="button" id="keepListingBtn" class="btn btn-light border rounded-3 px-4 py-2 fw-semibold">
+        Keep Listing
+      </button>
+      <button type="button" id="confirmDeleteListingBtn" class="btn btn-danger rounded-3 px-4 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+        <span class="spinner-border spinner-border-sm d-none" id="deleteListingSpinner" role="status" aria-hidden="true"></span>
+        <span id="confirmDeleteListingText">Delete Listing</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification Container (if not already present) -->
+<div id="nestoraToastContainer" class="nestora-toast-container" aria-live="polite" aria-atomic="true"></div>
+
+<script src="/js/deleteListingModal.js"></script>

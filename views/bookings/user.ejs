@@ -1,117 +1,467 @@
 <% layout("/layouts/boilerplate") %>
 
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-12">
-            <h2 class="mb-4">📅 My Bookings</h2>
-            
-            <% if (bookings.length === 0) { %>
-                <div class="alert alert-info">
-                    <p>You don't have any active bookings. Expired bookings are automatically removed from this list.</p>
-                    <a href="/listings" class="btn btn-primary">Explore Listings</a>
-                </div>
-            <% } else { %>
-                <div class="row">
-                    <% for (let booking of bookings) { %>
-                        <% if (booking.listing) { %>
-                        <div class="col-md-6 col-lg-4 mb-4">
-                            <div class="card h-100">
-                                <% if (booking.listing.image && booking.listing.image.url) { %>
-                                    <img src="<%= booking.listing.image.url %>" class="card-img-top" alt="<%= booking.listing.title %>" style="height: 200px; object-fit: cover;">
-                                <% } else { %>
-                                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
-                                        <i class="fa-solid fa-image fa-3x text-white"></i>
-                                    </div>
-                                <% } %>
-                                <div class="card-body">
-                                    <h5 class="card-title"><%= booking.listing.title %></h5>
-                                    <p class="card-text text-muted">
-                                        <i class="fa-solid fa-location-dot"></i> <%= booking.listing.address || 'Location not available' %>
-                                    </p>
-                                    
-                                    <hr>
-                                    
-                                    <div class="mb-2">
-                                        <strong>Check In:</strong> 
-                                        <span class="text-primary"><%= new Date(booking.checkIn).toLocaleDateString() %></span>
-                                    </div>
-                                    <div class="mb-2">
-                                        <strong>Check Out:</strong> 
-                                        <span class="text-primary"><%= new Date(booking.checkOut).toLocaleDateString() %></span>
-                                    </div>
-                                    <div class="mb-2">
-                                        <strong>Guests:</strong> <%= booking.guests %>
-                                    </div>
-                                    <div class="mb-2">
-                                        <strong>Nights:</strong> 
-                                        <%= Math.ceil((new Date(booking.checkOut) - new Date(booking.checkIn)) / (1000 * 60 * 60 * 24)) %>
-                                    </div>
-                                    
-                                    <hr>
-                                    
-                                    <div class="mb-2">
-                                        <div class="d-flex justify-content-between mb-1">
-                                            <span>Base Price:</span>
-                                            <span>&#8377; <%= Number(booking.totalPrice).toLocaleString("en-IN") %></span>
-                                        </div>
-                                        <div class="d-flex justify-content-between mb-1">
-                                            <span>GST (18%):</span>
-                                            <span>&#8377; <%= Number(booking.gstAmount || booking.totalPrice * 0.18).toLocaleString("en-IN") %></span>
-                                        </div>
-                                        <hr class="my-2">
-                                        <div class="d-flex justify-content-between">
-                                            <strong>Total Amount:</strong>
-                                            <strong class="text-success">&#8377; <%= Number(booking.totalPriceWithGST || booking.totalPrice * 1.18).toLocaleString("en-IN") %></strong>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mt-2">
-                                        <a href="/listings/<%= booking.listing._id %>" class="btn btn-sm btn-outline-primary w-100">View Listing</a>
-                                    </div>
-                                    
-                                    <% 
-                                        const checkInDate = new Date(booking.checkIn);
-                                        const today = new Date();
-                                        today.setHours(0, 0, 0, 0);
-                                        const canCancel = checkInDate >= today;
-                                    %>
-                                    
-                                    <% if (canCancel) { %>
-                                        <form action="/bookings/<%= booking._id %>?_method=DELETE" method="POST" class="mt-2">
-                                            <button type="submit" class="btn btn-sm btn-danger w-100" 
-                                                    onclick="return confirm('Are you sure you want to cancel this booking?');">
-                                                <i class="fa-solid fa-xmark"></i> Cancel Booking
-                                            </button>
-                                        </form>
-                                    <% } else { %>
-                                        <div class="alert alert-warning mt-2 mb-0 py-2">
-                                            <small><i class="fa-solid fa-info-circle"></i> This booking has already started or passed</small>
-                                        </div>
-                                    <% } %>
-                                    
-                                    <small class="text-muted d-block mt-2">
-                                        Booked on: <%= new Date(booking.createdAt).toLocaleDateString() %>
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-                        <% } %>
-                    <% } %>
-                </div>
-                
-                <div class="mt-4 p-3 bg-light rounded">
-                    <h5>Booking Summary</h5>
-                    <p>
-                        <strong>Total Bookings:</strong> <%= bookings.length %> | 
-                        <strong>Total Spent (with GST):</strong> &#8377; <%= bookings.reduce((sum, b) => sum + (b.totalPriceWithGST || b.totalPrice * 1.18), 0).toLocaleString("en-IN") %>
-                    </p>
-                </div>
-            <% } %>
-            
-            <div class="mt-4">
-                <a href="/listings" class="btn btn-secondary">Back to Listings</a>
-            </div>
-        </div>
+<%
+  const formatCurrency = (val) => {
+    const num = Number(val || 0);
+    const hasDecimals = Math.abs(num % 1) > 0.004;
+    return num.toLocaleString("en-IN", {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: hasDecimals ? 2 : 0,
+    });
+  };
+
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
+
+  const totalBookingsCount = bookings.length;
+  const totalSpentAmount = bookings.reduce(
+    (sum, b) => sum + Number(b.totalPriceWithGST || b.totalPrice * 1.18 || 0),
+    0
+  );
+  const upcomingTripsCount = bookings.filter((b) => {
+    const ci = new Date(b.checkIn);
+    ci.setHours(0, 0, 0, 0);
+    return ci >= todayMidnight && b.status !== "cancelled";
+  }).length;
+%>
+
+<div class="bookings-page container my-4 my-md-5">
+  <!-- Page Header -->
+  <div class="bookings-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="bookings-header-icon">
+        <i data-lucide="calendar-check-2"></i>
+      </div>
+      <div>
+        <h1 class="bookings-title mb-1">My Bookings</h1>
+        <p class="bookings-subtitle mb-0">Manage your trips and keep track of your reservations.</p>
+      </div>
     </div>
+    <a href="/listings" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-semibold">
+      <i data-lucide="compass" class="me-1" style="width: 16px; height: 16px;"></i>
+      Explore Properties
+    </a>
+  </div>
+
+  <!-- Empty State -->
+  <% if (bookings.length === 0) { %>
+    <div class="bookings-empty-card text-center">
+      <div class="bookings-empty-icon mx-auto mb-3">
+        <i data-lucide="luggage"></i>
+      </div>
+      <h3 class="fw-bold mb-2">No bookings yet!</h3>
+      <p class="text-muted mx-auto mb-4" style="max-width: 420px;">
+        Your next adventure is waiting. Explore stays and find the perfect place for your trip.
+      </p>
+      <a href="/listings" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">
+        Explore Properties
+      </a>
+    </div>
+  <% } else { %>
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-sm-4">
+        <div class="booking-summary-card">
+          <div class="summary-icon summary-icon-dark">
+            <i data-lucide="calendar-days"></i>
+          </div>
+          <div>
+            <div class="summary-label">Total Bookings</div>
+            <div class="summary-value" id="summaryTotalBookings"><%= totalBookingsCount %></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-4">
+        <div class="booking-summary-card">
+          <div class="summary-icon summary-icon-success">
+            <i data-lucide="indian-rupee"></i>
+          </div>
+          <div>
+            <div class="summary-label">Total Spent</div>
+            <div class="summary-value" id="summaryTotalSpent">&#8377;<%= formatCurrency(totalSpentAmount) %></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-4">
+        <div class="booking-summary-card">
+          <div class="summary-icon summary-icon-brand">
+            <i data-lucide="plane-takeoff"></i>
+          </div>
+          <div>
+            <div class="summary-label">Upcoming Trips</div>
+            <div class="summary-value" id="summaryUpcomingTrips"><%= upcomingTripsCount %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Cards List -->
+    <div class="d-flex flex-column gap-4" id="bookingsList">
+      <% for (let booking of bookings) { %>
+        <% if (booking.listing) { %>
+          <%
+            const checkInDate = new Date(booking.checkIn);
+            const checkOutDate = new Date(booking.checkOut);
+            const checkInNorm = new Date(checkInDate);
+            checkInNorm.setHours(0, 0, 0, 0);
+            const checkOutNorm = new Date(checkOutDate);
+            checkOutNorm.setHours(0, 0, 0, 0);
+
+            const nights = Math.max(1, Math.round((checkOutNorm - checkInNorm) / (1000 * 60 * 60 * 24)));
+            const basePrice = Number(booking.totalPrice || 0);
+            const gstAmount = Number(booking.gstAmount != null ? booking.gstAmount : basePrice * 0.18);
+            const totalWithGst = Number(booking.totalPriceWithGST != null ? booking.totalPriceWithGST : basePrice + gstAmount);
+
+            const rawStatus = (booking.status || "").toLowerCase();
+            let statusLabel = "Confirmed";
+            let statusClass = "booking-status-confirmed";
+            if (rawStatus === "cancelled") {
+              statusLabel = "Cancelled";
+              statusClass = "booking-status-cancelled";
+            } else if (rawStatus === "pending") {
+              statusLabel = "Pending";
+              statusClass = "booking-status-pending";
+            } else if (rawStatus === "completed" || checkOutNorm < todayMidnight) {
+              statusLabel = "Completed";
+              statusClass = "booking-status-completed";
+            }
+
+            const canCancel = statusLabel !== "Cancelled" && statusLabel !== "Completed" && checkInNorm >= todayMidnight;
+            const coverImg = (booking.listing.images && booking.listing.images.length > 0 ? booking.listing.images[0].url : (booking.listing.image && booking.listing.image.url)) || "/images/no-image.png";
+            const locationText = booking.listing.address || [booking.listing.location, booking.listing.country].filter(Boolean).join(", ") || "Location available on listing page";
+            const checkInDisplay = checkInDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+            const checkOutDisplay = checkOutDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+            const bookingRef = booking._id.toString().slice(-8).toUpperCase();
+          %>
+
+          <article
+            class="booking-card-pro"
+            id="booking-card-<%= booking._id %>"
+            data-booking-id="<%= booking._id %>"
+            data-total-amount="<%= totalWithGst %>"
+            data-is-upcoming="<%= statusLabel !== 'Cancelled' && checkInNorm >= todayMidnight ? 'true' : 'false' %>"
+          >
+            <!-- Left: Property Image -->
+            <a href="/listings/<%= booking.listing._id %>" class="booking-card-media" aria-label="View <%= booking.listing.title %>">
+              <img
+                src="<%= coverImg %>"
+                alt="<%= booking.listing.title %>"
+                loading="lazy"
+                onerror="this.src='/images/no-image.png'; this.onerror=null;"
+              >
+            </a>
+
+            <!-- Right: Booking Details -->
+            <div class="booking-card-content">
+              <div class="booking-card-top">
+                <div class="min-w-0">
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="booking-status-badge <%= statusClass %>" data-status-badge>
+                      <%= statusLabel %>
+                    </span>
+                    <span class="booking-ref">Ref #<%= bookingRef %></span>
+                  </div>
+                  <a href="/listings/<%= booking.listing._id %>" class="booking-property-title text-decoration-none">
+                    <%= booking.listing.title %>
+                  </a>
+                </div>
+                <div class="booking-booked-date small text-muted">
+                  Booked <%= new Date(booking.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) %>
+                </div>
+              </div>
+
+              <!-- Info Grid -->
+              <div class="booking-meta-grid">
+                <div class="booking-meta-item">
+                  <i data-lucide="calendar"></i>
+                  <div>
+                    <div class="meta-label">Check-in</div>
+                    <div class="meta-value"><%= checkInDisplay %></div>
+                  </div>
+                </div>
+                <div class="booking-meta-item">
+                  <i data-lucide="calendar"></i>
+                  <div>
+                    <div class="meta-label">Check-out</div>
+                    <div class="meta-value"><%= checkOutDisplay %></div>
+                  </div>
+                </div>
+                <div class="booking-meta-item">
+                  <i data-lucide="users"></i>
+                  <div>
+                    <div class="meta-label">Guests</div>
+                    <div class="meta-value"><%= booking.guests %> <%= booking.guests === 1 ? "Guest" : "Guests" %></div>
+                  </div>
+                </div>
+                <div class="booking-meta-item">
+                  <i data-lucide="moon"></i>
+                  <div>
+                    <div class="meta-label">Duration</div>
+                    <div class="meta-value"><%= nights %> <%= nights === 1 ? "Night" : "Nights" %></div>
+                  </div>
+                </div>
+                <div class="booking-meta-item booking-meta-location">
+                  <i data-lucide="map-pin"></i>
+                  <div class="min-w-0">
+                    <div class="meta-label">Location</div>
+                    <div class="meta-value text-truncate"><%= locationText %></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Price Breakdown -->
+              <div class="booking-price-box">
+                <div class="price-row">
+                  <span>Base Price</span>
+                  <span>&#8377;<%= formatCurrency(basePrice) %></span>
+                </div>
+                <div class="price-row">
+                  <span>GST (18%)</span>
+                  <span>&#8377;<%= formatCurrency(gstAmount) %></span>
+                </div>
+                <div class="price-divider"></div>
+                <div class="price-row price-row-total">
+                  <span>Total Amount</span>
+                  <span>&#8377;<%= formatCurrency(totalWithGst) %></span>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="booking-card-actions" data-actions-container>
+                <a href="/listings/<%= booking.listing._id %>" class="btn btn-dark rounded-3 px-3 py-2 fw-semibold booking-view-btn">
+                  <i data-lucide="external-link" style="width: 15px; height: 15px;"></i>
+                  <span>View Listing</span>
+                </a>
+
+                <% if (canCancel) { %>
+                  <button
+                    type="button"
+                    class="btn booking-cancel-trigger"
+                    data-cancel-booking
+                    data-booking-id="<%= booking._id %>"
+                    data-property-title="<%= booking.listing.title %>"
+                    data-booking-dates="<%= checkInDisplay %> – <%= checkOutDisplay %>"
+                  >
+                    <i data-lucide="x-circle" style="width: 16px; height: 16px;"></i>
+                    <span>Cancel Booking</span>
+                  </button>
+                <% } else if (statusLabel === "Cancelled") { %>
+                  <span class="small text-muted fw-medium">This reservation has been cancelled.</span>
+                <% } else { %>
+                  <span class="small text-muted">
+                    <i data-lucide="info" style="width: 14px; height: 14px;" class="me-1"></i>
+                    This booking has already started or completed.
+                  </span>
+                <% } %>
+              </div>
+            </div>
+          </article>
+        <% } %>
+      <% } %>
+    </div>
+  <% } %>
 </div>
 
+<!-- Custom Cancellation Confirmation Modal -->
+<div id="cancelBookingModal" class="nestora-modal-backdrop d-none" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+  <div class="nestora-modal-dialog">
+    <div class="nestora-modal-icon">
+      <i data-lucide="calendar-x-2"></i>
+    </div>
+    <h3 id="cancelModalTitle" class="nestora-modal-title">Cancel Your Booking?</h3>
+    <p class="nestora-modal-desc">
+      Are you sure you want to cancel this reservation? This action may not be reversible.
+    </p>
+    <div class="nestora-modal-summary">
+      <div class="fw-semibold text-dark" id="cancelModalProperty">Property Name</div>
+      <div class="small text-muted" id="cancelModalDates">Dates</div>
+    </div>
+    <div class="nestora-modal-actions">
+      <button type="button" id="keepBookingBtn" class="btn btn-light border rounded-3 px-4 py-2 fw-semibold">
+        Keep Booking
+      </button>
+      <button type="button" id="confirmCancelBookingBtn" class="btn btn-danger rounded-3 px-4 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+        <span class="spinner-border spinner-border-sm d-none" id="cancelSpinner" role="status" aria-hidden="true"></span>
+        <span id="confirmCancelBtnText">Yes, Cancel Booking</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification Container -->
+<div id="nestoraToastContainer" class="nestora-toast-container" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+  (() => {
+    const modal = document.getElementById("cancelBookingModal");
+    const propertyEl = document.getElementById("cancelModalProperty");
+    const datesEl = document.getElementById("cancelModalDates");
+    const keepBtn = document.getElementById("keepBookingBtn");
+    const confirmBtn = document.getElementById("confirmCancelBookingBtn");
+    const confirmText = document.getElementById("confirmCancelBtnText");
+    const spinner = document.getElementById("cancelSpinner");
+    const toastContainer = document.getElementById("nestoraToastContainer");
+
+    let activeBookingId = null;
+    let isSubmitting = false;
+
+    function formatINR(num) {
+      const n = Number(num || 0);
+      const hasDecimals = Math.abs(n % 1) > 0.004;
+      return "\u20B9" + n.toLocaleString("en-IN", {
+        minimumFractionDigits: hasDecimals ? 2 : 0,
+        maximumFractionDigits: hasDecimals ? 2 : 0,
+      });
+    }
+
+    function showToast(message, type = "success") {
+      if (!toastContainer) return;
+      const toast = document.createElement("div");
+      toast.className = `nestora-toast nestora-toast-${type}`;
+      toast.innerHTML = `
+        <span class="nestora-toast-dot"></span>
+        <span class="nestora-toast-msg"></span>
+        <button type="button" class="nestora-toast-close" aria-label="Close notification">&times;</button>
+      `;
+      toast.querySelector(".nestora-toast-msg").textContent = message;
+      toast.querySelector(".nestora-toast-close").addEventListener("click", () => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 220);
+      });
+      toastContainer.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add("show"));
+      setTimeout(() => {
+        if (toast.parentNode) {
+          toast.classList.remove("show");
+          setTimeout(() => toast.remove(), 220);
+        }
+      }, 4200);
+    }
+
+    function openModal(bookingId, propertyTitle, datesText) {
+      activeBookingId = bookingId;
+      propertyEl.textContent = propertyTitle || "Reservation";
+      datesEl.textContent = datesText || "";
+      modal.classList.remove("d-none");
+      requestAnimationFrame(() => modal.classList.add("is-open"));
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+      if (isSubmitting) return;
+      modal.classList.remove("is-open");
+      setTimeout(() => {
+        modal.classList.add("d-none");
+      }, 180);
+      document.body.style.overflow = "";
+      activeBookingId = null;
+    }
+
+    function setLoading(loading) {
+      isSubmitting = loading;
+      keepBtn.disabled = loading;
+      confirmBtn.disabled = loading;
+      spinner.classList.toggle("d-none", !loading);
+      confirmText.textContent = loading ? "Cancelling..." : "Yes, Cancel Booking";
+    }
+
+    function updateSummaryAfterCancel() {
+      const cards = Array.from(document.querySelectorAll(".booking-card-pro"));
+      let upcoming = 0;
+      let spent = 0;
+      cards.forEach((card) => {
+        const badge = card.querySelector("[data-status-badge]");
+        const isCancelled = badge && badge.textContent.trim().toLowerCase() === "cancelled";
+        if (!isCancelled) {
+          spent += Number(card.dataset.totalAmount || 0);
+          if (card.dataset.isUpcoming === "true") {
+            upcoming += 1;
+          }
+        }
+      });
+      const upcomingEl = document.getElementById("summaryUpcomingTrips");
+      const spentEl = document.getElementById("summaryTotalSpent");
+      if (upcomingEl) upcomingEl.textContent = String(upcoming);
+      if (spentEl) spentEl.textContent = formatINR(spent);
+    }
+
+    document.querySelectorAll("[data-cancel-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openModal(
+          btn.dataset.bookingId,
+          btn.dataset.propertyTitle,
+          btn.dataset.bookingDates
+        );
+      });
+    });
+
+    if (keepBtn) keepBtn.addEventListener("click", closeModal);
+
+    // Prevent accidental click outside from triggering cancellation
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal && !isSubmitting) {
+          closeModal();
+        }
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal && !modal.classList.contains("d-none") && !isSubmitting) {
+        closeModal();
+      }
+    });
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        if (!activeBookingId || isSubmitting) return;
+        const targetId = activeBookingId;
+        setLoading(true);
+
+        try {
+          const res = await fetch(`/bookings/${encodeURIComponent(targetId)}`, {
+            method: "DELETE",
+            headers: {
+              Accept: "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            throw new Error(data.message || "Failed to cancel booking. Please try again.");
+          }
+
+          setLoading(false);
+          closeModal();
+
+          const card = document.getElementById(`booking-card-${targetId}`);
+          if (card) {
+            card.classList.add("is-cancelled");
+            card.dataset.isUpcoming = "false";
+            const badge = card.querySelector("[data-status-badge]");
+            if (badge) {
+              badge.textContent = "Cancelled";
+              badge.className = "booking-status-badge booking-status-cancelled";
+            }
+            const cancelBtn = card.querySelector("[data-cancel-booking]");
+            if (cancelBtn) {
+              const note = document.createElement("span");
+              note.className = "small text-muted fw-medium";
+              note.textContent = "This reservation has been cancelled.";
+              cancelBtn.replaceWith(note);
+            }
+          }
+
+          updateSummaryAfterCancel();
+          showToast("Booking cancelled successfully.", "success");
+        } catch (err) {
+          setLoading(false);
+          showToast(err.message || "Could not cancel booking. Please try again.", "error");
+        }
+      });
+    }
+  })();
+</script>

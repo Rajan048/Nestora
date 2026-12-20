@@ -9,18 +9,49 @@
             </h3>
         </div>
 
-        <!-- LISTING CARD -->
+        <!-- LISTING GALLERY -->
+        <% const galleryImages = (Array.isArray(listing.images) && listing.images.length > 0) ? listing.images.slice(0, 4) : (listing.image && listing.image.url ? [listing.image] : [{ url: '/images/no-image.png' }]); %>
         <div class="col-12 col-md-8 offset-md-2 show-card mt-3">
-            <div class="card border-0">
-                <img src="<%= listing.image.url %>" class="card-img-top show-img" alt="Listing Image"
-                    onerror="this.src='/images/no-image.png'; this.onerror=null;">
+            <!-- Desktop / Tablet Airbnb-style Gallery -->
+            <div class="nestora-gallery-wrapper position-relative d-none d-md-block">
+                <div class="nestora-gallery-grid gallery-count-<%= galleryImages.length %>">
+                    <% galleryImages.forEach((img, idx) => { %>
+                        <div class="gallery-tile gallery-tile-<%= idx %>" data-gallery-index="<%= idx %>" role="button" tabindex="0" aria-label="View photo <%= idx + 1 %> of <%= galleryImages.length %>">
+                            <img src="<%= img.url %>" alt="<%= listing.title %> - photo <%= idx + 1 %>" loading="<%= idx === 0 ? 'eager' : 'lazy' %>" onerror="this.src='/images/no-image.png'; this.onerror=null;">
+                        </div>
+                    <% }) %>
+                </div>
+                <button type="button" class="btn btn-light btn-sm gallery-counter-btn shadow-sm" data-gallery-open="0">
+                    <i data-lucide="images" style="width: 15px; height: 15px;"></i>
+                    <span>1 / <%= galleryImages.length %> · View photos</span>
+                </button>
+            </div>
+
+            <!-- Mobile Swipeable Carousel -->
+            <div class="nestora-mobile-carousel-wrap position-relative d-md-none">
+                <div class="nestora-mobile-carousel" id="mobileGalleryCarousel">
+                    <% galleryImages.forEach((img, idx) => { %>
+                        <div class="mobile-carousel-slide" data-gallery-index="<%= idx %>">
+                            <img src="<%= img.url %>" alt="<%= listing.title %> - photo <%= idx + 1 %>" onerror="this.src='/images/no-image.png'; this.onerror=null;">
+                        </div>
+                    <% }) %>
+                </div>
+                <span class="mobile-gallery-counter" id="mobileGalleryCounter">1 / <%= galleryImages.length %></span>
+            </div>
+
+            <div class="card border-0 mt-3">
 
                 <div class="card-body px-0">
                     <div class="d-flex align-items-center mb-3">
                         <div class="owner-info">
                             <h5 class="mb-0">Hosted by <%= listing.owner ? listing.owner.username : 'Nestora Host' %>
                             </h5>
-                            <p class="text-muted mb-0 small">Superhost · 5 years hosting</p>
+                            <% const hostMeta = []; %>
+                            <% if (listing.owner && listing.owner.isSuperhost) { hostMeta.push('Superhost'); } %>
+                            <% if (typeof hostingDuration !== 'undefined' && hostingDuration) { hostMeta.push(hostingDuration); } %>
+                            <% if (hostMeta.length > 0) { %>
+                                <p class="text-muted mb-0 small"><%= hostMeta.join(' · ') %></p>
+                            <% } %>
                         </div>
                     </div>
 
@@ -82,11 +113,21 @@
                 <!-- OWNER ACTIONS -->
                 <% const isListingOwner = Boolean(currUser && listing.owner && listing.owner._id && listing.owner._id.equals(currUser._id)); %>
                 <% if (isListingOwner) { %>
+                    <% const ownerCoverUrl = (galleryImages && galleryImages.length > 0 ? galleryImages[0].url : '') || ''; %>
                     <div class="col-12 col-md-6 offset-md-3 mt-3 d-flex justify-content-between">
                         <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">Edit</a>
-                        <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
-                            <button class="btn btn-dark">Delete</button>
-                        </form>
+                        <button
+                            type="button"
+                            class="btn btn-outline-danger"
+                            data-delete-listing
+                            data-listing-id="<%= listing._id %>"
+                            data-listing-title="<%= listing.title %>"
+                            data-listing-location="<%= listing.address || [listing.location, listing.country].filter(Boolean).join(', ') %>"
+                            data-listing-image="<%= ownerCoverUrl %>"
+                            data-redirect-after="/listings"
+                        >
+                            Delete
+                        </button>
                     </div>
 
                     <!-- SELF-BOOKING RESTRICTION NOTICE -->
@@ -102,7 +143,8 @@
                 <% } %>
 
                         <!-- BOOKING -->
-                        <% if (currUser && !isListingOwner) { %>
+                        <% const bookingDefaults = typeof pendingBooking !== 'undefined' ? pendingBooking : { checkIn: '', checkOut: '', guests: 1 }; %>
+                        <% if (!isListingOwner) { %>
                             <div class="col-12 col-md-8 offset-md-2 col-lg-6 offset-lg-3 mt-4 mb-4">
                                 <div class="card booking-card shadow-lg border-0 rounded-4 p-3 p-md-4" style="box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important; border: 1px solid rgb(221, 221, 221) !important;">
                                     <div class="card-body p-0">
@@ -113,35 +155,164 @@
                                             </div>
                                         </div>
 
-                                        <form action="/bookings/<%= listing._id %>" method="POST">
+                                        <form id="bookingForm" action="/bookings/<%= listing._id %>" method="POST" data-listing-id="<%= listing._id %>" data-price-per-night="<%= Number(listing.price) || 0 %>" data-is-authenticated="<%= currUser ? 'true' : 'false' %>">
                                             <div class="border rounded-4 mb-3" style="border-color: #b0b0b0 !important; overflow: hidden;">
                                                 <div class="d-flex border-bottom" style="border-color: #b0b0b0 !important;">
                                                     <div class="p-2 px-3 w-50 border-end" style="border-color: #b0b0b0 !important;">
-                                                        <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Check-In</label>
-                                                        <input type="date" name="checkIn" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
+                                                        <label for="bookingCheckIn" class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Check-In</label>
+                                                        <input id="bookingCheckIn" type="date" name="checkIn" value="<%= bookingDefaults.checkIn %>" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
                                                     </div>
                                                     <div class="p-2 px-3 w-50">
-                                                        <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Checkout</label>
-                                                        <input type="date" name="checkOut" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
+                                                        <label for="bookingCheckOut" class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Checkout</label>
+                                                        <input id="bookingCheckOut" type="date" name="checkOut" value="<%= bookingDefaults.checkOut %>" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
                                                     </div>
                                                 </div>
                                                 <div class="p-2 px-3">
-                                                    <label class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Guests</label>
-                                                    <input type="number" name="guests" min="1" value="1" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem;" required>
+                                                    <label for="bookingGuests" class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Guests</label>
+                                                    <input id="bookingGuests" type="number" name="guests" min="1" value="<%= bookingDefaults.guests %>" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem;" required>
                                                 </div>
                                             </div>
 
-                                            <button class="btn btn-danger w-100 py-3 fw-bold rounded-3 text-white" style="background: linear-gradient(to right, #E61E4D 0%, #E31C5F 50%, #D70466 100%); border: none; font-size: 1.1rem; transition: transform 0.2s;">
-                                                Reserve
+                                            <!-- Dynamic Price Breakdown -->
+                                            <div id="bookingPriceBreakdown" class="mb-3 d-none">
+                                                <div class="d-flex justify-content-between text-muted small mb-1">
+                                                    <span id="breakdownNightsLabel">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %> &times; 0 nights</span>
+                                                    <span id="breakdownBasePrice">&#8377; 0</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between text-muted small mb-2">
+                                                    <span>GST (18%)</span>
+                                                    <span id="breakdownGst">&#8377; 0</span>
+                                                </div>
+                                                <hr class="my-2">
+                                                <div class="d-flex justify-content-between fw-bold text-dark">
+                                                    <span>Total</span>
+                                                    <span id="breakdownTotal">&#8377; 0</span>
+                                                </div>
+                                            </div>
+
+                                            <button id="bookNowBtn" type="submit" class="btn btn-danger w-100 py-3 fw-bold rounded-3 text-white" style="background: linear-gradient(to right, #E61E4D 0%, #E31C5F 50%, #D70466 100%); border: none; font-size: 1.1rem; transition: transform 0.2s;">
+                                                Book Now
                                             </button>
-                                            
+
                                             <div class="text-center mt-3">
-                                                <p class="text-muted mb-0" style="font-size: 0.9rem;">You won't be charged yet</p>
+                                                <% if (!currUser) { %>
+                                                    <p class="text-muted mb-0" style="font-size: 0.88rem;">Login or sign up to complete your booking.</p>
+                                                <% } else { %>
+                                                    <p class="text-muted mb-0" style="font-size: 0.9rem;">You won't be charged yet</p>
+                                                <% } %>
                                             </div>
                                         </form>
                                     </div>
                                 </div>
                             </div>
+
+                            <script>
+                                (() => {
+                                    const form = document.getElementById("bookingForm");
+                                    if (!form) return;
+
+                                    const listingId = form.dataset.listingId;
+                                    const pricePerNight = Number(form.dataset.pricePerNight) || 0;
+                                    const isAuthenticated = form.dataset.isAuthenticated === "true";
+
+                                    const checkInInput = document.getElementById("bookingCheckIn");
+                                    const checkOutInput = document.getElementById("bookingCheckOut");
+                                    const guestsInput = document.getElementById("bookingGuests");
+                                    const breakdownBox = document.getElementById("bookingPriceBreakdown");
+                                    const nightsLabel = document.getElementById("breakdownNightsLabel");
+                                    const baseEl = document.getElementById("breakdownBasePrice");
+                                    const gstEl = document.getElementById("breakdownGst");
+                                    const totalEl = document.getElementById("breakdownTotal");
+
+                                    const STORAGE_KEY = "nestora_pending_booking";
+
+                                    function formatINR(num) {
+                                        return "\u20B9 " + Math.round(num).toLocaleString("en-IN");
+                                    }
+
+                                    function updatePriceBreakdown() {
+                                        const checkInVal = checkInInput.value;
+                                        const checkOutVal = checkOutInput.value;
+                                        if (!checkInVal || !checkOutVal) {
+                                            breakdownBox.classList.add("d-none");
+                                            return;
+                                        }
+                                        const start = new Date(checkInVal);
+                                        const end = new Date(checkOutVal);
+                                        start.setHours(0, 0, 0, 0);
+                                        end.setHours(0, 0, 0, 0);
+                                        const nights = Math.round((end - start) / (1000 * 60 * 60 * 24));
+                                        if (Number.isNaN(nights) || nights <= 0) {
+                                            breakdownBox.classList.add("d-none");
+                                            return;
+                                        }
+                                        const basePrice = nights * pricePerNight;
+                                        const gst = basePrice * 0.18;
+                                        const total = basePrice + gst;
+                                        nightsLabel.textContent = `${formatINR(pricePerNight)} \u00D7 ${nights} ${nights === 1 ? "night" : "nights"}`;
+                                        baseEl.textContent = formatINR(basePrice);
+                                        gstEl.textContent = formatINR(gst);
+                                        totalEl.textContent = formatINR(total);
+                                        breakdownBox.classList.remove("d-none");
+                                    }
+
+                                    // Restore from sessionStorage if URL params didn't already supply values
+                                    if (!checkInInput.value && !checkOutInput.value) {
+                                        try {
+                                            const raw = sessionStorage.getItem(STORAGE_KEY);
+                                            if (raw) {
+                                                const saved = JSON.parse(raw);
+                                                if (saved && saved.listingId === listingId) {
+                                                    if (saved.checkIn) checkInInput.value = saved.checkIn;
+                                                    if (saved.checkOut) checkOutInput.value = saved.checkOut;
+                                                    if (saved.guests) guestsInput.value = saved.guests;
+                                                }
+                                            }
+                                        } catch (_) {}
+                                    }
+
+                                    if (isAuthenticated) {
+                                        try {
+                                            const raw = sessionStorage.getItem(STORAGE_KEY);
+                                            if (raw) {
+                                                const saved = JSON.parse(raw);
+                                                if (saved && saved.listingId === listingId) {
+                                                    sessionStorage.removeItem(STORAGE_KEY);
+                                                }
+                                            }
+                                        } catch (_) {}
+                                    }
+
+                                    checkInInput.addEventListener("change", updatePriceBreakdown);
+                                    checkOutInput.addEventListener("change", updatePriceBreakdown);
+                                    guestsInput.addEventListener("input", updatePriceBreakdown);
+                                    updatePriceBreakdown();
+
+                                    form.addEventListener("submit", (e) => {
+                                        if (isAuthenticated) return;
+                                        e.preventDefault();
+
+                                        const checkIn = checkInInput.value;
+                                        const checkOut = checkOutInput.value;
+                                        const guests = guestsInput.value || "1";
+
+                                        try {
+                                            sessionStorage.setItem(
+                                                STORAGE_KEY,
+                                                JSON.stringify({ listingId, checkIn, checkOut, guests })
+                                            );
+                                        } catch (_) {}
+
+                                        const returnParams = new URLSearchParams();
+                                        if (checkIn) returnParams.set("checkIn", checkIn);
+                                        if (checkOut) returnParams.set("checkOut", checkOut);
+                                        if (guests) returnParams.set("guests", guests);
+                                        const qs = returnParams.toString();
+                                        const redirectTarget = `/listings/${listingId}${qs ? `?${qs}` : ""}`;
+                                        window.location.href = `/login?redirect=${encodeURIComponent(redirectTarget)}`;
+                                    });
+                                })();
+                            </script>
                             <% } %>
 
                                 <!-- REVIEWS -->
@@ -174,12 +345,12 @@
                                             <hr class="my-5">
                                             <div class="d-flex align-items-center mb-4">
                                                 <i class="fa-solid fa-star fs-4 me-2"></i>
-                                                <h4 class="mb-0 fw-bold">Reviews • <%= listing.reviews.length %></h4>
+                                                <h4 class="mb-0 fw-bold">Reviews • <span id="reviewsCount"><%= listing.reviews.length %></span></h4>
                                             </div>
 
                                             <div class="row g-4">
                                                 <% listing.reviews.forEach((review)=> { %>
-                                                    <div class="col-12 col-md-6">
+                                                    <div class="col-12 col-md-6" data-review-card>
                                                         <div class="card h-100 border-0 rounded-4 p-4 review-card" style="box-shadow: 0 2px 12px rgba(0,0,0,0.06); background-color: #fcfcfc;">
                                                             <div class="d-flex align-items-center mb-3">
                                                                 <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
@@ -197,9 +368,17 @@
                                                                     <%= review.comment %>
                                                                 </p>
                                                                 <% if (currUser && review.author._id.equals(currUser._id)) { %>
-                                                                    <form action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" method="POST" class="mt-auto">
-                                                                        <button class="btn btn-sm btn-outline-danger px-3 py-1 rounded-pill" style="font-size: 0.8rem; border-width: 1.5px;">Delete</button>
-                                                                    </form>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="btn btn-sm btn-outline-danger px-3 py-1 rounded-pill mt-auto"
+                                                                        style="font-size: 0.8rem; border-width: 1.5px;"
+                                                                        data-delete-review
+                                                                        data-listing-id="<%= listing._id %>"
+                                                                        data-review-id="<%= review._id %>"
+                                                                        data-review-excerpt="<%= (review.comment || '').slice(0, 60) %>"
+                                                                    >
+                                                                        Delete
+                                                                    </button>
                                                                 <% } %>
                                                             </div>
                                                         </div>
@@ -208,6 +387,89 @@
                                             </div>
                                 </div>
     </div>
+
+    <%- include("../includes/delete-listing-modal.ejs") %>
+    <%- include("../includes/confirm-modal.ejs") %>
+
+    <!-- Lightbox Modal -->
+    <div id="galleryLightbox" class="nestora-lightbox d-none" role="dialog" aria-modal="true" aria-label="Property photo gallery">
+        <button type="button" class="lightbox-close-btn" id="lightboxCloseBtn" aria-label="Close gallery">&times;</button>
+        <div class="lightbox-counter" id="lightboxCounter">1 / <%= galleryImages.length %></div>
+        <button type="button" class="lightbox-nav-btn lightbox-prev" id="lightboxPrevBtn" aria-label="Previous photo">&#8249;</button>
+        <div class="lightbox-stage">
+            <img id="lightboxImage" src="<%= galleryImages[0].url %>" alt="Property photo">
+        </div>
+        <button type="button" class="lightbox-nav-btn lightbox-next" id="lightboxNextBtn" aria-label="Next photo">&#8250;</button>
+    </div>
+
+    <script>
+        (() => {
+            const images = JSON.parse(`<%- JSON.stringify(galleryImages.map(i => i.url)) %>`);
+            const lightbox = document.getElementById("galleryLightbox");
+            const lightboxImg = document.getElementById("lightboxImage");
+            const lightboxCounter = document.getElementById("lightboxCounter");
+            const closeBtn = document.getElementById("lightboxCloseBtn");
+            const prevBtn = document.getElementById("lightboxPrevBtn");
+            const nextBtn = document.getElementById("lightboxNextBtn");
+            const mobileCarousel = document.getElementById("mobileGalleryCarousel");
+            const mobileCounter = document.getElementById("mobileGalleryCounter");
+            let currentIndex = 0;
+
+            function showAt(idx) {
+                if (!images.length) return;
+                currentIndex = (idx + images.length) % images.length;
+                lightboxImg.src = images[currentIndex];
+                lightboxCounter.textContent = `${currentIndex + 1} / ${images.length}`;
+            }
+
+            function openLightbox(idx) {
+                showAt(idx);
+                lightbox.classList.remove("d-none");
+                document.body.style.overflow = "hidden";
+            }
+
+            function closeLightbox() {
+                lightbox.classList.add("d-none");
+                document.body.style.overflow = "";
+            }
+
+            document.querySelectorAll("[data-gallery-index]").forEach((el) => {
+                el.addEventListener("click", () => {
+                    openLightbox(Number(el.getAttribute("data-gallery-index")) || 0);
+                });
+            });
+
+            document.querySelectorAll("[data-gallery-open]").forEach((el) => {
+                el.addEventListener("click", () => {
+                    openLightbox(Number(el.getAttribute("data-gallery-open")) || 0);
+                });
+            });
+
+            if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
+            if (prevBtn) prevBtn.addEventListener("click", () => showAt(currentIndex - 1));
+            if (nextBtn) nextBtn.addEventListener("click", () => showAt(currentIndex + 1));
+            if (lightbox) {
+                lightbox.addEventListener("click", (e) => {
+                    if (e.target === lightbox) closeLightbox();
+                });
+            }
+
+            document.addEventListener("keydown", (e) => {
+                if (!lightbox || lightbox.classList.contains("d-none")) return;
+                if (e.key === "Escape") closeLightbox();
+                if (e.key === "ArrowLeft") showAt(currentIndex - 1);
+                if (e.key === "ArrowRight") showAt(currentIndex + 1);
+            });
+
+            if (mobileCarousel && mobileCounter) {
+                mobileCarousel.addEventListener("scroll", () => {
+                    const width = mobileCarousel.clientWidth || 1;
+                    const idx = Math.round(mobileCarousel.scrollLeft / width);
+                    mobileCounter.textContent = `${Math.min(images.length, idx + 1)} / ${images.length}`;
+                });
+            }
+        })();
+    </script>
 
     <!-- Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />

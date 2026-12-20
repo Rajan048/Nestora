@@ -1,0 +1,28 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="nestora-page container my-4 my-md-5">
+  <section class="page-hero mb-5">
+    <span class="page-eyebrow">Community</span>
+    <h1 class="page-hero-title">Nestora Travel Blog</h1>
+    <p class="page-hero-subtitle">Travel tips, hosting guides, and destination ideas for your next trip.</p>
+  </section>
+
+  <% const articles = [
+    { tag: "Planning", title: "How to Choose the Right Stay for a Weekend Escape", summary: "Compare location pins, photo galleries, host duration, and total GST pricing before locking in your dates.", link: "/listings", cta: "Explore Stays" },
+    { tag: "Hosting", title: "Photography Basics: Getting the Most from 4 Listing Photos", summary: "Your first photo is your cover image on Explore. Focus on natural light, clean framing, and highlighting your best space.", link: "/host-resources", cta: "Host Resources" },
+    { tag: "Destinations", title: "Coastal Getaways vs. Mountain Retreats", summary: "Not sure where to head next? Browse real beachfront and highland listings published by Nestora hosts.", link: "/beach-destinations", cta: "Browse Beach Stays" }
+  ]; %>
+
+  <div class="row g-4">
+    <% articles.forEach((a) => { %>
+      <div class="col-md-4">
+        <div class="page-card h-100 d-flex flex-column">
+          <span class="page-eyebrow mb-2"><%= a.tag %></span>
+          <h2 class="h5 fw-bold mb-2"><%= a.title %></h2>
+          <p class="text-secondary flex-grow-1"><%= a.summary %></p>
+          <a href="<%= a.link %>" class="fw-semibold text-danger text-decoration-none"><%= a.cta %> →</a>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>

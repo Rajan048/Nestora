@@ -81,13 +81,22 @@
         <div class="invalid-feedback">Please enter a short description</div>
       </div>
       <div class="mb-3">
-        <label for="image" class="form-label">Upload Listing Image</label>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label for="listingImagesInput" class="form-label mb-0">Upload Property Images (1 to 4 images)</label>
+          <span id="imageCountBadge" class="badge rounded-pill text-bg-dark">0 / 4 images</span>
+        </div>
         <input
+          id="listingImagesInput"
           type="file"
-          name="listing[image]"
+          name="listing[images]"
           class="form-control"
+          accept="image/jpeg,image/jpg,image/png,image/webp"
+          multiple
           required
         />
+        <div class="form-text">Supported: JPG, JPEG, PNG, WEBP (max 5 MB each). First image will be used as the cover photo.</div>
+        <div id="imageUploadError" class="alert alert-danger mt-2 py-2 d-none" role="alert"></div>
+        <div id="newImagesPreview" class="row g-2 mt-2"></div>
       </div>
       <div class="mb-3">
         <label for="price" class="form-label">Price</label>
@@ -103,20 +112,34 @@
         <div class="invalid-feedback">Price should be valid</div>
       </div>
 
-      <!-- Address Input with Autocomplete -->
+      <!-- Address Input with Autocomplete & Current Location -->
       <div class="mb-3 position-relative">
-        <label class="form-label">Full Address *</label>
+        <label for="addressInput" class="form-label fw-semibold">Full Address *</label>
         <input
           type="text"
           name="listing[address]"
           id="addressInput"
           class="form-control"
-          placeholder="Start typing address (e.g., Taj Mahal, Agra, Uttar Pradesh, India)"
+          placeholder="Search address or enter a location..."
           autocomplete="off"
           required
         />
-        <small class="form-text text-muted">Select an address from suggestions or drag the marker on the map</small>
         <div id="suggestions" class="position-absolute w-100" style="z-index: 1000; display: none;"></div>
+        <div class="mt-2">
+          <button
+            type="button"
+            id="useCurrentLocationBtn"
+            class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1"
+          >
+            <span class="spinner-border spinner-border-sm d-none" id="useCurrentLocationSpinner" role="status" aria-hidden="true"></span>
+            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+            <span id="useCurrentLocationLabel">Use My Current Location</span>
+          </button>
+        </div>
+        <div id="locationStatus" class="d-none" role="status"></div>
+        <small class="form-text text-muted d-block mt-1">
+          Select an address from suggestions, use your current location, or drag the marker on the map.
+        </small>
       </div>
 
       <!-- Hidden fields for coordinates -->
@@ -165,7 +188,10 @@
       </div>
       <br />
 
-      <button class="btn btn-dark add-btn mt-3">Add</button>
+      <button id="listingSubmitBtn" type="submit" class="btn btn-dark add-btn mt-3 d-inline-flex align-items-center gap-2">
+        <span class="spinner-border spinner-border-sm d-none" id="listingSubmitSpinner" role="status" aria-hidden="true"></span>
+        <span id="listingSubmitText">Create Listing</span>
+      </button>
     </form>
   </div>
 </div>
@@ -220,6 +246,22 @@ function updateHiddenFields(lat, lon) {
   document.getElementById('latInput').value = lat;
   document.getElementById('lonInput').value = lon;
 }
+
+// Shared location updater used by both manual search and live geolocation
+window.setSelectedLocation = async function(lat, lon, zoom = 15, shouldReverseGeocode = true) {
+  selectedLat = lat;
+  selectedLon = lon;
+  updateHiddenFields(selectedLat, selectedLon);
+  if (map) {
+    map.setView([selectedLat, selectedLon], zoom);
+  }
+  if (marker) {
+    marker.setLatLng([selectedLat, selectedLon]);
+  }
+  if (shouldReverseGeocode) {
+    await reverseGeocode(selectedLat, selectedLon);
+  }
+};
 
 // Reverse geocode: Get address from coordinates
 async function reverseGeocode(lat, lon) {
@@ -312,16 +354,34 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Form validation - ensure coordinates are set
+// Form validation - ensure coordinates are set and prevent double submissions
+let isCreatingListing = false;
 document.getElementById('listingForm').addEventListener('submit', function(e) {
+  if (isCreatingListing) {
+    e.preventDefault();
+    return false;
+  }
+
   const lat = document.getElementById('latInput').value;
   const lon = document.getElementById('lonInput').value;
   
   if (!lat || !lon) {
     e.preventDefault();
-    alert('Please select a valid location from the suggestions or click on the map to set coordinates.');
+    alert('Please select a valid location from the suggestions, use your current location, or click on the map to set coordinates.');
     return false;
   }
+
+  // Defer button lock to next tick so listingImages.js validation can still call preventDefault()
+  setTimeout(() => {
+    if (e.defaultPrevented || !this.checkValidity()) return;
+    isCreatingListing = true;
+    const btn = document.getElementById('listingSubmitBtn');
+    const spinner = document.getElementById('listingSubmitSpinner');
+    const text = document.getElementById('listingSubmitText');
+    if (btn) btn.disabled = true;
+    if (spinner) spinner.classList.remove('d-none');
+    if (text) text.textContent = 'Creating your listing...';
+  }, 0);
 });
 
 // Initialize map on page load
@@ -329,3 +389,5 @@ document.addEventListener('DOMContentLoaded', function() {
   initMap();
 });
 </script>
+<script src="/js/listingImages.js"></script>
+<script src="/js/currentLocation.js"></script>

@@ -1,0 +1,45 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="nestora-page container my-4 my-md-5">
+  <section class="page-hero mb-4">
+    <span class="page-eyebrow">Legal</span>
+    <h1 class="page-hero-title">Privacy Policy</h1>
+    <p class="page-hero-subtitle">How Nestora collects, uses, and protects account and booking information.</p>
+  </section>
+
+  <div class="alert alert-info rounded-4 border mb-4 small">
+    <strong>Review Notice:</strong> This policy accurately summarizes Nestora's current technical data flows. Final legal compliance statements (such as GDPR/DPDP obligations and data-retention timelines) should be reviewed before commercial launch.
+  </div>
+
+  <div class="page-card legal-content">
+    <h2>1. Information We Collect</h2>
+    <p>When you use Nestora, we may collect your display name, email address, optional profile details (phone number, bio, avatar URL), property listings you create, reviews you post, booking details (dates, guests, calculated price), and messages submitted through the Contact Us form.</p>
+
+    <h2>2. Authentication & Account Information</h2>
+    <p>Authentication is powered by <strong>Firebase Authentication</strong> (Email/Password with email verification and Google Sign-In). Nestora stores your verified profile, Firebase UID reference, active Guest/Host mode, and role information in <strong>MongoDB</strong>.</p>
+
+    <h2>3. How Information Is Used</h2>
+    <p>Information is used strictly to operate the platform: authenticating users, displaying property listings, processing and preventing duplicate bookings, calculating pricing, showing host dashboards and earnings summaries, and responding to support inquiries.</p>
+
+    <h2>4. Data Storage & Third-Party Services</h2>
+    <p>Nestora currently relies on the following services:</p>
+    <ul class="page-list">
+      <li><strong>MongoDB Atlas:</strong> Primary database for users, listings, reviews, bookings, sessions, and contact messages.</li>
+      <li><strong>Firebase Authentication:</strong> Identity verification, password reset emails, and Google Sign-In.</li>
+      <li><strong>Cloudinary:</strong> Hosting and optimization of uploaded property images.</li>
+      <li><strong>OpenStreetMap / Nominatim & Leaflet:</strong> Address autocomplete, geocoding, and interactive map display.</li>
+    </ul>
+
+    <h2>5. Cookies & Sessions</h2>
+    <p>Nestora uses an HTTP-only session cookie (<code>connect.sid</code> with <code>sameSite: "lax"</code>) backed by MongoDB session storage to keep you securely signed in and preserve flash notifications and post-login redirects.</p>
+
+    <h2>6. Data Security</h2>
+    <p>We verify Firebase ID tokens server-side using the Firebase Admin SDK, regenerate sessions on login, enforce ownership checks on listings, reviews, and bookings, and keep sensitive credentials in environment variables outside source control.</p>
+
+    <h2>7. Your Privacy Rights</h2>
+    <p>You can view and update your profile information anytime from <a href="/account/profile">My Profile</a>, delete your own reviews or listings, or contact us to request account assistance.</p>
+
+    <h2>8. Contact Information</h2>
+    <p class="mb-0">For privacy questions, please submit a request through our <a href="/contact">Contact Us</a> page.</p>
+  </div>
+</div>

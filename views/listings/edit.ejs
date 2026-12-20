@@ -61,13 +61,35 @@
             </div>
             
             <div class="mb-3">
-                Original Listing Image <br>
-                <img src="<%=originalImageUrl%>" alt="" height="200px" width="200px"> 
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0 fw-semibold">Existing Property Images</label>
+                    <span id="imageCountBadge" class="badge rounded-pill text-bg-dark"><%= existingImages.length %> / 4 images</span>
+                </div>
+                <div class="row g-2" id="existingImagesGrid">
+                    <% existingImages.forEach((img, idx) => { %>
+                        <% const imgKey = img.filename || img.url; %>
+                        <div class="col-6 col-sm-3">
+                            <div class="existing-image-card position-relative border rounded-3 overflow-hidden bg-light" style="height: 130px;">
+                                <img src="<%= img.url %>" alt="Property image <%= idx + 1 %>" class="w-100 h-100 object-fit-cover">
+                                <% if (idx === 0) { %>
+                                    <span class="badge text-bg-danger position-absolute top-0 start-0 m-1">Cover</span>
+                                <% } %>
+                                <input type="checkbox" name="deleteImages" value="<%= imgKey %>" class="delete-image-checkbox d-none">
+                                <button type="button" class="btn btn-sm btn-outline-danger bg-white position-absolute bottom-0 end-0 m-1 remove-existing-btn py-0 px-2" style="font-size: 0.75rem;">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
             </div>
-                
+
             <div class="mb-3">
-                <label for="image" class="form-label">Upload New Image</label>
-                <input class="form-control" type="file" name="listing[image]" >
+                <label for="listingImagesInput" class="form-label">Add New Images (Total max 4)</label>
+                <input id="listingImagesInput" class="form-control" type="file" name="listing[images]" accept="image/jpeg,image/jpg,image/png,image/webp" multiple>
+                <div class="form-text">Supported: JPG, JPEG, PNG, WEBP (max 5 MB each).</div>
+                <div id="imageUploadError" class="alert alert-danger mt-2 py-2 d-none" role="alert"></div>
+                <div id="newImagesPreview" class="row g-2 mt-2"></div>
             </div>
 
             <div class="mb-3">
@@ -76,21 +98,35 @@
                 <div class="invalid-feedback">Price should be valid</div>
             </div>
 
-            <!-- Address Input with Autocomplete -->
+            <!-- Address Input with Autocomplete & Current Location -->
             <div class="mb-3 position-relative">
-                <label class="form-label">Full Address *</label>
+                <label for="addressInput" class="form-label fw-semibold">Full Address *</label>
                 <input
                     type="text"
                     name="listing[address]"
                     id="addressInput"
                     class="form-control"
-                    placeholder="Start typing address..."
+                    placeholder="Search address or enter a location..."
                     autocomplete="off"
                     value="<%= listing.address %>"
                     required
                 />
-                <small class="form-text text-muted">Select an address from suggestions or drag the marker on the map</small>
                 <div id="suggestions" class="position-absolute w-100" style="z-index: 1000; display: none;"></div>
+                <div class="mt-2">
+                    <button
+                        type="button"
+                        id="useCurrentLocationBtn"
+                        class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2 rounded-pill px-3 py-1"
+                    >
+                        <span class="spinner-border spinner-border-sm d-none" id="useCurrentLocationSpinner" role="status" aria-hidden="true"></span>
+                        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                        <span id="useCurrentLocationLabel">Use My Current Location</span>
+                    </button>
+                </div>
+                <div id="locationStatus" class="d-none" role="status"></div>
+                <small class="form-text text-muted d-block mt-1">
+                    Select an address from suggestions, use your current location, or drag the marker on the map.
+                </small>
             </div>
 
             <!-- Hidden fields for coordinates -->
@@ -129,7 +165,10 @@
             </div>
             <br>
 
-            <button class="btn btn-dark edit-btn mt-3">Edit</button>
+            <button id="listingSubmitBtn" type="submit" class="btn btn-dark edit-btn mt-3 d-inline-flex align-items-center gap-2">
+                <span class="spinner-border spinner-border-sm d-none" id="listingSubmitSpinner" role="status" aria-hidden="true"></span>
+                <span id="listingSubmitText">Save Changes</span>
+            </button>
         </form>
     </div>
 </div>
@@ -137,6 +176,32 @@
 <!-- Leaflet CSS and JS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<%- include("../includes/confirm-modal.ejs") %>
+<script src="/js/listingImages.js"></script>
+<script src="/js/currentLocation.js"></script>
+<script>
+(() => {
+  const form = document.getElementById('listingForm');
+  if (!form) return;
+  let isSavingListing = false;
+  form.addEventListener('submit', (e) => {
+    if (isSavingListing) {
+      e.preventDefault();
+      return;
+    }
+    setTimeout(() => {
+      if (e.defaultPrevented || !form.checkValidity()) return;
+      isSavingListing = true;
+      const btn = document.getElementById('listingSubmitBtn');
+      const spinner = document.getElementById('listingSubmitSpinner');
+      const text = document.getElementById('listingSubmitText');
+      if (btn) btn.disabled = true;
+      if (spinner) spinner.classList.remove('d-none');
+      if (text) text.textContent = 'Saving changes...';
+    }, 0);
+  });
+})();
+</script>
 
 <script>
 let map, marker;
@@ -193,6 +258,22 @@ function updateHiddenFields(lat, lon) {
   document.getElementById('latInput').value = lat;
   document.getElementById('lonInput').value = lon;
 }
+
+// Shared location updater used by both manual search and live geolocation
+window.setSelectedLocation = async function(lat, lon, zoom = 15, shouldReverseGeocode = true) {
+  selectedLat = lat;
+  selectedLon = lon;
+  updateHiddenFields(selectedLat, selectedLon);
+  if (map) {
+    map.setView([selectedLat, selectedLon], zoom);
+  }
+  if (marker) {
+    marker.setLatLng([selectedLat, selectedLon]);
+  }
+  if (shouldReverseGeocode) {
+    await reverseGeocode(selectedLat, selectedLon);
+  }
+};
 
 // Reverse geocode: Get address from coordinates
 async function reverseGeocode(lat, lon) {

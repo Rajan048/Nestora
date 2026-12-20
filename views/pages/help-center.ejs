@@ -1,0 +1,119 @@
+<% layout("/layouts/boilerplate") %>
+
+  <div class="nestora-page container my-4 my-md-5">
+    <section class="page-hero text-center mb-5">
+      <span class="page-eyebrow">Support</span>
+      <h1 class="page-hero-title">How can we help you?</h1>
+      <p class="page-hero-subtitle mx-auto">
+        Search answers about bookings, accounts, hosting, cancellations, and safety on Nestora.
+      </p>
+      <div class="help-search-wrap mx-auto mt-4">
+        <!-- <i data-lucide="search" class="help-search-icon"></i> -->
+        <input type="search" id="faqSearchInput" class="form-control help-search-input"
+          placeholder="Search FAQs (e.g., cancel booking, Google login, upload photos)..." aria-label="Search FAQs">
+      </div>
+    </section>
+
+    <% const faqGroups=[ { category: "Bookings & Reservations" , icon: "calendar-check" , items: [ {
+      q: "How do I book a stay on Nestora?" ,
+      a: "Open any property listing, select your check-in and check-out dates and guest count, review the calculated price (including 18% GST), and click Book Now. If you are logged out, you will be prompted to log in or sign up and your selected dates will be restored automatically."
+      }, { q: "Can I book my own listed property?" ,
+      a: "No. Nestora blocks owners from booking their own properties on both the website and backend, whether you are in Guest Mode or Host Mode."
+      }, { q: "How is my total price calculated?" ,
+      a: "Total price is calculated on the server from the property's nightly rate multiplied by the number of nights, plus 18% GST. Double-booking overlapping dates for the same property is automatically prevented."
+      } ] }, { category: "Account & Login Issues" , icon: "shield-check" , items: [ {
+      q: "Why can't I log in after signing up with email and password?" ,
+      a: "Email/password accounts must be verified before accessing Nestora. Open the verification email sent to your inbox and click the link. You can also click Resend Verification Email from the login or signup page."
+      }, { q: "Can I sign in with Google?" ,
+      a: "Yes. Both Login and Signup support Continue with Google via Firebase Authentication." }, {
+      q: "How do I reset a forgotten password?" ,
+      a: "On the Login page, click Forgot password?, enter your registered email address, and follow the password reset link sent to your inbox."
+      } ] }, { category: "Cancellations & Pricing" , icon: "rotate-ccw" , items: [ {
+      q: "How do I cancel an upcoming booking?" ,
+      a: "Open the Account dropdown in the navbar, go to My Bookings, and click Cancel Booking on an eligible reservation. Confirm in the modal dialog to cancel it immediately."
+      }, { q: "Why don't I see a Cancel Booking button?" ,
+      a: "Cancellation is only available for reservations whose check-in date has not yet passed. Bookings that have already started or completed cannot be cancelled from the dashboard."
+      } ] }, { category: "Hosting & Listing Management" , icon: "home" , items: [ {
+      q: "How do I become a host on Nestora?" ,
+      a: "You don't need a separate host account. Click Become a Host from your Account menu (or visit Start Hosting) to enable hosting on your existing account and switch between Guest and Host modes anytime."
+      }, { q: "How many photos can I upload per property?" ,
+      a: "Each property supports 1 to 4 photos (JPG, JPEG, PNG, or WEBP, up to 5 MB each). The first image is used as the cover photo on Explore."
+      }, { q: "How do I edit or delete my listing?" ,
+      a: "Switch to Host Mode, open My Listings from the Account dropdown, and click Edit or Delete on any property you own. Only the property owner can modify or delete their listing."
+      } ] } ]; %>
+
+      <div class="row g-4" id="faqContainer">
+        <% faqGroups.forEach((group, gIdx)=> { %>
+          <div class="col-12 faq-group" data-faq-group>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <div class="page-icon-chip"><i data-lucide="<%= group.icon %>"></i></div>
+              <h2 class="h5 fw-bold mb-0">
+                <%= group.category %>
+              </h2>
+            </div>
+            <div class="accordion nestora-accordion" id="accordion-<%= gIdx %>">
+              <% group.items.forEach((item, iIdx)=> { %>
+                <div class="accordion-item faq-item"
+                  data-faq-text="<%= (group.category + ' ' + item.q + ' ' + item.a).toLowerCase() %>">
+                  <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#collapse-<%= gIdx %>-<%= iIdx %>">
+                      <%= item.q %>
+                    </button>
+                  </h3>
+                  <div id="collapse-<%= gIdx %>-<%= iIdx %>" class="accordion-collapse collapse"
+                    data-bs-parent="#accordion-<%= gIdx %>">
+                    <div class="accordion-body text-secondary">
+                      <%= item.a %>
+                    </div>
+                  </div>
+                </div>
+                <% }) %>
+            </div>
+          </div>
+          <% }) %>
+      </div>
+
+      <div id="faqNoResults" class="page-card text-center py-5 mt-4 d-none">
+        <i data-lucide="search-x" class="text-muted mb-2" style="width: 36px; height: 36px;"></i>
+        <h5 class="fw-bold">No matching articles found</h5>
+        <p class="text-muted mb-3">Try a different keyword or reach out to our team directly.</p>
+        <a href="/contact" class="btn btn-danger rounded-pill px-4">Contact Support</a>
+      </div>
+
+      <div class="page-cta-banner mt-5">
+        <div>
+          <h3 class="h4 fw-bold mb-1">Still need help?</h3>
+          <p class="text-muted mb-0">Send us a message and we will review your request.</p>
+        </div>
+        <a href="/contact" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">Contact Support</a>
+      </div>
+  </div>
+
+  <script>
+    (() => {
+      const input = document.getElementById("faqSearchInput");
+      const noResults = document.getElementById("faqNoResults");
+      if (!input) return;
+
+      input.addEventListener("input", () => {
+        const q = input.value.trim().toLowerCase();
+        let totalVisible = 0;
+
+        document.querySelectorAll("[data-faq-group]").forEach((group) => {
+          let groupVisible = 0;
+          group.querySelectorAll(".faq-item").forEach((item) => {
+            const match = !q || (item.dataset.faqText || "").includes(q);
+            item.classList.toggle("d-none", !match);
+            if (match) groupVisible += 1;
+          });
+          group.classList.toggle("d-none", groupVisible === 0);
+          totalVisible += groupVisible;
+        });
+
+        if (noResults) {
+          noResults.classList.toggle("d-none", totalVisible > 0);
+        }
+      });
+    })();
+  </script>

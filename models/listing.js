@@ -17,6 +17,22 @@ const listingSchema = new Schema({
         filename: String,
     },
 
+    images: {
+        type: [
+            {
+                url: { type: String, required: true },
+                filename: { type: String, default: "" },
+            },
+        ],
+        validate: {
+            validator: function (arr) {
+                return !arr || arr.length <= 4;
+            },
+            message: "A property can have at most 4 images.",
+        },
+        default: [],
+    },
+
     price: {
         type: Number,
         min: 0
@@ -114,7 +130,7 @@ const listingSchema = new Schema({
         ref: "User",
         required: true
     }
-});
+}, { timestamps: true });
 
 // 🧹 Cleanup on Delete — Reviews + Image
 listingSchema.post("findOneAndDelete", async function (listing) {

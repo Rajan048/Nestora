@@ -22,12 +22,42 @@ async function generateUniqueUsername(baseName, uid) {
     return candidate;
 }
 
+function buildSafeRedirectUrl(query) {
+    const rawRedirect = typeof query.redirect === "string" ? query.redirect.trim() : "";
+    if (!rawRedirect || !rawRedirect.startsWith("/") || rawRedirect.startsWith("//")) {
+        return null;
+    }
+    const [basePath, existingQuery] = rawRedirect.split("?");
+    const params = new URLSearchParams(existingQuery || "");
+    if (query.checkIn && !params.has("checkIn")) params.set("checkIn", String(query.checkIn));
+    if (query.checkOut && !params.has("checkOut")) params.set("checkOut", String(query.checkOut));
+    if (query.guests && !params.has("guests")) params.set("guests", String(query.guests));
+    const qs = params.toString();
+    return `${basePath}${qs ? `?${qs}` : ""}`;
+}
+
 module.exports.renderSignupForm = (req, res) => {
-    res.render("./users/signup.ejs");
+    const safeRedirect = buildSafeRedirectUrl(req.query);
+    if (safeRedirect) {
+        req.session.redirectUrl = safeRedirect;
+    }
+    const authRedirect = safeRedirect || req.session.redirectUrl || "";
+    const authSwitchQuery = authRedirect
+        ? `?redirect=${encodeURIComponent(authRedirect)}`
+        : "";
+    res.render("./users/signup.ejs", { authSwitchQuery });
 };
 
 module.exports.renderLoginForm = (req, res) => {
-    res.render("./users/login.ejs");
+    const safeRedirect = buildSafeRedirectUrl(req.query);
+    if (safeRedirect) {
+        req.session.redirectUrl = safeRedirect;
+    }
+    const authRedirect = safeRedirect || req.session.redirectUrl || "";
+    const authSwitchQuery = authRedirect
+        ? `?redirect=${encodeURIComponent(authRedirect)}`
+        : "";
+    res.render("./users/login.ejs", { authSwitchQuery });
 };
 
 module.exports.firebaseAuth = async (req, res, next) => {

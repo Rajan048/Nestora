@@ -31,11 +31,36 @@ module.exports.createReview = async(req, res)=>{
   }
 };
 
-module.exports.destroyReview = async(req, res)=>{
-  let {id, reviewId} = req.params;
-  await Listing.findByIdAndUpdate(id, {$pull: {reviews: reviewId}});
-  await Review.findByIdAndDelete(reviewId);
-  req.flash("success", "Review Deleted!");
+module.exports.destroyReview = async (req, res) => {
+  const wantsJson =
+    req.xhr ||
+    req.headers.accept?.includes("application/json") ||
+    req.is("application/json");
 
-  res.redirect(`/listings/${id}`);
+  try {
+    let { id, reviewId } = req.params;
+    await Listing.findByIdAndUpdate(id, { $pull: { reviews: reviewId } });
+    await Review.findByIdAndDelete(reviewId);
+
+    if (wantsJson) {
+      return res.json({
+        ok: true,
+        reviewId,
+        message: "Review deleted successfully.",
+      });
+    }
+
+    req.flash("success", "Review Deleted!");
+    return res.redirect(`/listings/${id}`);
+  } catch (err) {
+    console.error("Error deleting review:", err);
+    if (wantsJson) {
+      return res.status(500).json({
+        ok: false,
+        message: "Failed to delete review. Please try again.",
+      });
+    }
+    req.flash("error", "Failed to delete review.");
+    return res.redirect(`/listings/${req.params.id}`);
+  }
 };
