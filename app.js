@@ -1,8 +1,6 @@
-if (process.env.NODE_ENV != "production") {
+if (process.env.NODE_ENV !== "production") {
   require("dotenv").config();
 }
-
-// console.log(process.env.SECRET);
 
 const express = require("express");
 const app = express();
@@ -11,7 +9,6 @@ const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const ExpressError = require("./utils/ExpressError.js");
-const Review = require("./models/review.js");
 const session = require("express-session");
 const { MongoStore } = require("connect-mongo");
 const flash = require("connect-flash");
@@ -21,20 +18,62 @@ const User = require("./models/user.js");
 
 const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
+const bookingRoutes = require("./routes/bookings");
+const accountRoutes = require("./routes/account");
+const pagesRoutes = require("./routes/pages");
 const userRouter = require("./routes/user.js");
 
-// const dbUrl = "mongodb://127.0.0.1:27017/nestora";
-const dbUrl = process.env.ATLASDB_URL || "mongodb://127.0.0.1:27017/nestora";
-main()
-  .then(() => {
-    console.log("Connected to db");
-  })
-  .catch((err) => console.log(err));
+const isProduction = process.env.NODE_ENV === "production";
+const dbUrl =
+  process.env.ATLASDB_URL ||
+  (isProduction ? "" : "mongodb://127.0.0.1:27017/nestora");
+const sessionSecret = process.env.SECRET;
 
-async function main() {
-  mongoose.set("debug", true);
-  await mongoose.connect(dbUrl);
+if (isProduction) {
+  if (!dbUrl) {
+    console.error("FATAL: ATLASDB_URL environment variable is not set in production.");
+  }
+  if (!sessionSecret) {
+    console.error("FATAL: SECRET environment variable is not set in production.");
+  }
 }
+
+// Reuse MongoDB connection across serverless invocations
+async function connectToDatabase() {
+  if (!dbUrl) {
+    throw new ExpressError(500, "Database connection is not configured.");
+  }
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (!global.__nestoraMongoosePromise) {
+    if (!isProduction) {
+      mongoose.set("debug", true);
+    }
+    global.__nestoraMongoosePromise = mongoose
+      .connect(dbUrl, {
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then((conn) => {
+        console.log("Connected to db");
+        return conn;
+      })
+      .catch((err) => {
+        global.__nestoraMongoosePromise = null;
+        throw err;
+      });
+  }
+  return global.__nestoraMongoosePromise;
+}
+
+if (dbUrl) {
+  connectToDatabase().catch((err) =>
+    console.error("Initial MongoDB connection error:", err.message)
+  );
+}
+
+// Trust Vercel / reverse-proxy headers for secure HTTPS cookies
+app.set("trust proxy", 1);
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -42,7 +81,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(methodOverride("_method"));
 app.engine("ejs", ejsMate);
-app.use(express.static(path.join(__dirname, "/public")));
+app.use(express.static(path.join(__dirname, "public")));
 app.use(
   "/vendor/emailjs",
   express.static(path.join(__dirname, "node_modules/@emailjs/browser/dist"))
@@ -50,6 +89,16 @@ app.use(
 
 app.get(["/favicon.ico", "/images/favicon.svg"], (req, res) => {
   res.status(204).end();
+});
+
+// Ensure MongoDB connection is ready before handling dynamic requests
+app.use(async (req, res, next) => {
+  try {
+    await connectToDatabase();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 });
 
 // Prevent ERR_HTTP_HEADERS_SENT crash if headers are already sent before async view render completes
@@ -72,40 +121,41 @@ app.use((req, res, next) => {
   next();
 });
 
+const effectiveSecret = sessionSecret || "nestora-local-dev-secret";
 
-const store = MongoStore.create({
-  mongoUrl: dbUrl,
-  crypto: {
-    secret: process.env.SECRET,
-  },
-  touchAfter: 24 * 3600, // reduce session update frequency
-});
+const store = dbUrl
+  ? MongoStore.create({
+      mongoUrl: dbUrl,
+      crypto: {
+        secret: effectiveSecret,
+      },
+      touchAfter: 24 * 3600,
+    })
+  : undefined;
 
-store.on("error", (err) => {
-  console.log("ERROR IN MONGO SESSION STORE", err);
-});
+if (store) {
+  store.on("error", (err) => {
+    console.error("ERROR IN MONGO SESSION STORE", err);
+  });
+}
 
 const sessionOptions = {
-  store,
-  secret: process.env.SECRET,
+  ...(store ? { store } : {}),
+  secret: effectiveSecret,
   resave: false,
   saveUninitialized: false,
+  proxy: true,
   cookie: {
-    expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     httpOnly: true,
     sameSite: "lax",
+    secure: isProduction,
   },
 };
-
-// app.get("/", (req, res) => {
-//   res.send("Hi, I am Root.");
-// });
 
 app.get("/", (req, res) => {
   res.redirect("/listings");
 });
-
 
 app.use(session(sessionOptions));
 app.use(flash());
@@ -136,16 +186,9 @@ app.use((req, res, next) => {
 
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewRouter);
-
-const bookingRoutes = require("./routes/bookings");
 app.use("/bookings", bookingRoutes);
-
-const accountRoutes = require("./routes/account");
 app.use("/account", accountRoutes);
-
-const pagesRoutes = require("./routes/pages");
 app.use("/", pagesRoutes);
-
 app.use("/", userRouter);
 
 // CATCH ROUTES FOR UNDEFINED PATHS
@@ -158,11 +201,20 @@ app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
   }
-  let { statusCode = 500, message = "Something went wrong!" } = err;
+  const statusCode = err.statusCode || 500;
+  const message =
+    isProduction && statusCode >= 500
+      ? "Something went wrong! Please try again later."
+      : err.message || "Something went wrong!";
   res.status(statusCode).render("error.ejs", { message });
 });
 
-const port = 8080;
-app.listen(port, () => {
-  console.log(`Server is listening on port ${port}`);
-});
+// Start local HTTP server only outside Vercel serverless runtime
+if (!process.env.VERCEL && require.main === module) {
+  const port = process.env.PORT || 8080;
+  app.listen(port, () => {
+    console.log(`Server is listening on port ${port}`);
+  });
+}
+
+module.exports = app;

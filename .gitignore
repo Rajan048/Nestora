@@ -11,3 +11,6 @@ node_modules/
 *firebase-adminsdk*.json
 serviceAccountKey.json
 
+# Ignore Vercel local metadata
+.vercel
+

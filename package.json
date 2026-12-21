@@ -1,12 +1,14 @@
 {
   "engines": {
-    "node": "22.21.0"
+    "node": "22.x"
   },
   "name": "nestora",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Nestora travel and stay booking platform",
+  "main": "app.js",
   "scripts": {
+    "start": "node app.js",
+    "dev": "node app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
