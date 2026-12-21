@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const wrapAsync = require("../utils/wrapAsync.js");
-const { isLoggedIn, isHost } = require("../middleware.js");
+const { isLoggedIn, isHost } = require("../authMiddleware.js");
 const accountController = require("../controllers/account.js");
 
 // Account & Guest routes

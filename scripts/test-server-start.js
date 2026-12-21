@@ -34,7 +34,7 @@ async function testServerStart() {
     const reviewController = require("../controllers/reviews");
     const userController = require("../controllers/users");
     const bookingController = require("../controllers/bookings");
-    const middleware = require("../middleware");
+    const middleware = require("../authMiddleware");
     const listingRouter = require("../routes/listing");
     const reviewRouter = require("../routes/review");
     const userRouter = require("../routes/user");

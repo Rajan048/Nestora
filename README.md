@@ -61,7 +61,7 @@ nestora/
 ├── scripts/         # Utility and maintenance scripts
 ├── app.js           # Express application entry point
 ├── cloudConfig.js   # Cloudinary upload & cleanup helpers
-├── middleware.js    # Auth, ownership, host, admin, and Joi validation middleware
+├── authMiddleware.js # Auth, ownership, host, admin, and Joi validation middleware
 ├── schema.js        # Joi validation schemas
 ├── .env.example     # Environment variable template
 └── README.md

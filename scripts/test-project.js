@@ -21,7 +21,7 @@ const requiredFiles = [
   "controllers/reviews.js",
   "controllers/users.js",
   "controllers/bookings.js",
-  "middleware.js",
+  "authMiddleware.js",
   "schema.js",
   "views/layouts/boilerplate.ejs",
   "views/includes/navbar.ejs",

@@ -120,7 +120,7 @@ async function testProject() {
     // Test 8: Check middleware
     console.log("8. Testing middleware...");
     try {
-      const middleware = require("../middleware");
+      const middleware = require("../authMiddleware");
       const requiredMiddleware = ["isLoggedIn", "isOwner", "validateListing", "validateReview", "isReviewAuthor", "isAdmin"];
       
       const missing = requiredMiddleware.filter(m => typeof middleware[m] !== "function");

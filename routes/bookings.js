@@ -3,7 +3,7 @@ const router = express.Router();
 const mongoose = require("mongoose");
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
-const { isLoggedIn, isHost } = require("../middleware");
+const { isLoggedIn, isHost } = require("../authMiddleware");
 const bookingController = require("../controllers/bookings");
 
 // HOST: View bookings for listings owned by user (specific route - must come before /:id)
