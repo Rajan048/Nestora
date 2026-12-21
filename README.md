@@ -1,20 +1,32 @@
 # 🌍 Nestora
 
-A full-stack **Nestora** web application inspired by **Airbnb**, built using **Node.js**, **Express.js**, and **MongoDB**.  
-It allows users to explore travel listings, create their own listings, upload images, and share reviews through a modern and interactive interface.
+A full-stack **Nestora** travel and stay booking web application, built with **Node.js**, **Express.js**, **MongoDB**, **EJS**, and **Firebase Authentication**.
 
 ---
 
 ## 🚀 Features
 
-- 🔐 User authentication (Sign up / Login / Logout)
-- 🏡 Create, edit, and delete travel listings
-- 📸 Image upload using **Cloudinary**
-- ⭐ Add and delete reviews
-- 🛡️ Authorization (only owners can modify listings)
-- 💬 Flash messages for better user experience
-- 🎨 Server-side rendered UI using **EJS**
-- 📱 Responsive design for desktop and mobile
+- 🔐 **Firebase Authentication + MongoDB Sessions**
+  - Email & Password signup with mandatory email verification before MongoDB profile creation
+  - Continue with Google (OAuth popup + backend Firebase Admin SDK ID token verification)
+  - Forgot password, resend verification email, password visibility toggle, and secure session management (`express-session` + `connect-mongo`)
+- 🧭 **Dual-Role Guest & Host Experience**
+  - Single account for both booking stays and hosting properties
+  - Dynamic **Account** dropdown in the navbar that adapts to **Guest Mode** and **Host Mode**
+  - **My Profile**, **Account Settings**, **My Bookings**, **My Reviews**, **Host Dashboard**, **My Listings**, **My Reservations**, and **Earnings**
+- 🏡 **Property Listings & Multi-Image Gallery**
+  - Upload **1 to 4 property images** per listing (JPG, JPEG, PNG, WEBP) with live previews and parallel **Cloudinary** uploads
+  - Airbnb-style responsive photo gallery with mobile swipe carousel and full-screen lightbox
+  - Dynamic hosting duration calculated from the host's earliest listing date
+- 📍 **Interactive Maps & Location Search**
+  - **Leaflet + OpenStreetMap (Nominatim)** autocomplete address search, **Use My Current Location** browser geolocation, and draggable map markers
+- 📅 **Booking System & Self-Booking Protection**
+  - Logged-out visitors can preview the booking card, calculate prices (with 18% GST), and preserve selected dates/guests across Login & Signup
+  - Prevents overlapping bookings and blocks owners from booking their own properties on both frontend and backend
+  - Modern **My Bookings** dashboard with summary cards, status badges, and custom confirmation modals
+- 🛟 **Support, Discover & Contact Us**
+  - Dedicated footer pages (`/help-center`, `/safety-information`, `/cancellation-options`, `/terms`, `/privacy`, `/about`, `/careers`, `/contact`, `/travel-blog`, `/forums`, `/invite-friends`, `/trending-stays`, `/beach-destinations`, `/mountains-ski`, `/start-hosting`, `/host-resources`, `/host-community`)
+  - **Contact Us** saves enquiries to MongoDB and sends dual **EmailJS** notifications (owner notification + visitor auto-reply)
 
 ---
 
@@ -22,31 +34,36 @@ It allows users to explore travel listings, create their own listings, upload im
 
 | Technology | Purpose |
 |-------------|----------|
-| **Node.js** | Backend runtime |
-| **Express.js** | Server framework |
-| **MongoDB** | Database |
-| **Mongoose** | MongoDB object modeling |
-| **EJS** | Templating engine |
-| **Bootstrap** | UI design and responsiveness |
-| **Passport.js** | Authentication |
-| **Cloudinary** | Image storage and management |
+| **Node.js & Express 5** | Backend runtime and web framework |
+| **MongoDB & Mongoose** | Primary database and object modeling |
+| **Firebase Auth & Admin SDK** | Client authentication and server-side ID token verification |
+| **EJS & ejs-mate** | Server-side templating and layouts |
+| **Bootstrap 5 & Lucide Icons** | Responsive UI styling and iconography |
+| **Cloudinary & Multer** | Parallel image upload, optimization, and storage |
+| **Leaflet & Nominatim** | Interactive maps, geocoding, and address autocomplete |
+| **EmailJS** | Contact form owner notification & visitor auto-reply emails |
 
 ---
 
 ## 📂 Project Structure
 
-```
+```text
 nestora/
 │
-├── controllers/
-├── routes/
-├── models/
-├── views/
-├── public/
-├── init/
-├── classroom/
-├── app.js
-├── cloudConfig.js
+├── config/          # Firebase Admin SDK initialization
+├── controllers/     # Route handlers (listings, bookings, reviews, users, account, pages)
+├── models/          # Mongoose schemas (User, Listing, Review, Booking, ContactMessage)
+├── routes/          # Express routers
+├── views/           # EJS templates (listings, bookings, account, users, pages, includes)
+├── public/          # Static CSS, client JS modules, and vendored assets
+├── utils/           # Helpers (ExpressError, wrapAsync, hostingDuration)
+├── init/            # Initial sample data and local DB helpers
+├── scripts/         # Utility and maintenance scripts
+├── app.js           # Express application entry point
+├── cloudConfig.js   # Cloudinary upload & cleanup helpers
+├── middleware.js    # Auth, ownership, host, admin, and Joi validation middleware
+├── schema.js        # Joi validation schemas
+├── .env.example     # Environment variable template
 └── README.md
 ```
 
@@ -69,13 +86,28 @@ nestora/
    npm install
    ```
 
-4. **Create a `.env` file**
+4. **Configure environment variables**
+   Copy `.env.example` to `.env` and fill in your credentials:
    ```env
-   CLOUD_NAME=your_cloudinary_name
+   CLOUD_NAME=your_cloudinary_cloud_name
    CLOUD_API_KEY=your_cloudinary_api_key
    CLOUD_API_SECRET=your_cloudinary_api_secret
-   MONGO_URI=your_mongodb_url
-   SESSION_SECRET=your_secret
+
+   ATLASDB_URL=mongodb+srv://your_username:your_password@your_cluster.mongodb.net/nestora
+   SECRET=your_super_secret_session_key
+
+   FIREBASE_API_KEY=your_firebase_web_api_key
+   FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+   FIREBASE_PROJECT_ID=your_firebase_project_id
+   FIREBASE_APP_ID=your_firebase_web_app_id
+   FIREBASE_CLIENT_EMAIL=your_service_account_client_email
+   FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nyour_private_key_here\n-----END PRIVATE KEY-----\n"
+
+   EMAILJS_SERVICE_ID=your_emailjs_service_id
+   OWNER_NOTIFICATION_TEMPLATE_ID=your_owner_notification_template_id
+   AUTO_REPLY_TEMPLATE_ID=your_auto_reply_template_id
+   EMAILJS_PUBLIC_KEY=your_emailjs_public_key
+   CONTACT_RECIPIENT_EMAIL=your_support_recipient_email
    ```
 
 5. **Start the server**
@@ -84,8 +116,8 @@ nestora/
    ```
 
 6. **Open in browser**
-   ```
-   http://localhost:3000
+   ```text
+   http://localhost:8080
    ```
 
 ---
