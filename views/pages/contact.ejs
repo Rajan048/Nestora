@@ -26,6 +26,8 @@
                 value="<%= currUser ? currUser.username : '' %>"
                 placeholder="Your name"
                 required
+                minlength="2"
+                maxlength="120"
               >
             </div>
             <div class="col-md-6">
@@ -38,6 +40,7 @@
                 value="<%= currUser ? currUser.email : '' %>"
                 placeholder="you@example.com"
                 required
+                maxlength="180"
               >
             </div>
             <div class="col-md-6">
@@ -58,6 +61,8 @@
                 class="form-control"
                 placeholder="Brief summary of your question"
                 required
+                minlength="3"
+                maxlength="160"
               >
             </div>
             <div class="col-12">
@@ -70,6 +75,7 @@
                 placeholder="Tell us how we can help..."
                 required
                 minlength="10"
+                maxlength="2000"
               ></textarea>
             </div>
           </div>
@@ -101,68 +107,6 @@
   </div>
 </div>
 
-<script>
-  (() => {
-    const form = document.getElementById("contactForm");
-    const alertBox = document.getElementById("contactAlert");
-    const btn = document.getElementById("contactSubmitBtn");
-    const spinner = document.getElementById("contactSpinner");
-    const btnText = document.getElementById("contactSubmitText");
-    if (!form) return;
-
-    const showAlert = (msg, type) => {
-      alertBox.className = `alert alert-${type}`;
-      alertBox.textContent = msg;
-      alertBox.classList.remove("d-none");
-    };
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      alertBox.classList.add("d-none");
-
-      if (!form.checkValidity()) {
-        form.classList.add("was-validated");
-        return;
-      }
-
-      btn.disabled = true;
-      spinner.classList.remove("d-none");
-      btnText.textContent = "Sending...";
-
-      const payload = {
-        name: document.getElementById("contactName").value.trim(),
-        email: document.getElementById("contactEmail").value.trim(),
-        category: document.getElementById("contactCategory").value,
-        subject: document.getElementById("contactSubject").value.trim(),
-        message: document.getElementById("contactMessage").value.trim(),
-      };
-
-      try {
-        const res = await fetch("/contact", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          throw new Error(data.message || "Could not send message. Please check your entries.");
-        }
-        showAlert(
-          `${data.message} Reference ID: #${data.referenceId}`,
-          "success"
-        );
-        form.reset();
-        form.classList.remove("was-validated");
-      } catch (err) {
-        showAlert(err.message || "Something went wrong. Please try again.", "danger");
-      } finally {
-        btn.disabled = false;
-        spinner.classList.add("d-none");
-        btnText.textContent = "Send Message";
-      }
-    });
-  })();
-</script>
+<meta name="emailjs-config" content="<%= JSON.stringify(typeof emailjsConfig !== 'undefined' ? emailjsConfig : {}) %>">
+<script src="/vendor/emailjs/email.min.js"></script>
+<script src="/js/contactForm.js"></script>

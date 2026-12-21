@@ -67,9 +67,18 @@ module.exports.contactForm = (req, res) => {
     typeof req.query.category === "string" && ALLOWED_CATEGORIES.has(req.query.category)
       ? req.query.category
       : "General Inquiry";
+  const emailjsConfig = {
+    serviceId: process.env.EMAILJS_SERVICE_ID || "",
+    ownerTemplateId: process.env.OWNER_NOTIFICATION_TEMPLATE_ID || "",
+    autoReplyTemplateId:
+      process.env.AUTO_REPLY_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID || "",
+    publicKey: process.env.EMAILJS_PUBLIC_KEY || "",
+    ownerEmail: process.env.CONTACT_RECIPIENT_EMAIL || "rajrishabh0111@gmail.com",
+  };
   renderPage(res, "pages/contact.ejs", {
     pageTitle: "Contact Us | Nestora",
     preselectedCategory,
+    emailjsConfig,
   });
 };
 

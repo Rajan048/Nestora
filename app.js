@@ -43,6 +43,10 @@ app.use(express.json());
 app.use(methodOverride("_method"));
 app.engine("ejs", ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
+app.use(
+  "/vendor/emailjs",
+  express.static(path.join(__dirname, "node_modules/@emailjs/browser/dist"))
+);
 
 app.get(["/favicon.ico", "/images/favicon.svg"], (req, res) => {
   res.status(204).end();
