@@ -91,6 +91,21 @@ app.get(["/favicon.ico", "/images/favicon.svg"], (req, res) => {
   res.status(204).end();
 });
 
+// Initialize safe view locals before DB/session middleware so error.ejs never fails with ReferenceError
+app.use((req, res, next) => {
+  res.locals.success = [];
+  res.locals.error = [];
+  res.locals.currUser = null;
+  res.locals.activeMode = "guest";
+  res.locals.firebaseConfig = {
+    apiKey: process.env.FIREBASE_API_KEY || "",
+    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "",
+    projectId: process.env.FIREBASE_PROJECT_ID || "",
+    appId: process.env.FIREBASE_APP_ID || "",
+  };
+  next();
+});
+
 // Ensure MongoDB connection is ready before handling dynamic requests
 app.use(async (req, res, next) => {
   try {
@@ -206,7 +221,11 @@ app.use((err, req, res, next) => {
     isProduction && statusCode >= 500
       ? "Something went wrong! Please try again later."
       : err.message || "Something went wrong!";
-  res.status(statusCode).render("error.ejs", { message });
+  res.status(statusCode).render("error.ejs", {
+    message,
+    currUser: res.locals.currUser || null,
+    activeMode: res.locals.activeMode || "guest",
+  });
 });
 
 // Start local HTTP server only outside Vercel serverless runtime

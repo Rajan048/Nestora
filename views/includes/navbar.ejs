@@ -1,3 +1,10 @@
+<%
+  const navUser = typeof currUser !== "undefined" ? currUser : null;
+  const navMode =
+    typeof activeMode !== "undefined" && navUser && navUser.isHost && activeMode === "host"
+      ? "host"
+      : "guest";
+%>
 <nav class="navbar navbar-expand-md bg-body-light border-bottom sticky-top nestora-navbar">
     <div class="container-fluid">
         <!-- Left side: Brand & Explore -->
@@ -58,43 +65,43 @@
                         aria-haspopup="true"
                         aria-controls="profileDropdownMenu"
                     >
-                        <% if (currUser && currUser.avatar) { %>
-                            <img src="<%= currUser.avatar %>" alt="<%= currUser.username %>" class="profile-trigger-avatar">
+                        <% if (navUser && navUser.avatar) { %>
+                            <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-trigger-avatar">
                         <% } else { %>
                             <i data-lucide="circle-user" class="profile-trigger-icon"></i>
                         <% } %>
                         <span class="profile-trigger-label d-none d-lg-inline">
-                            <%= currUser ? currUser.username : 'Account' %>
+                            <%= navUser ? navUser.username : 'Account' %>
                         </span>
-                        <% if (currUser) { %>
-                            <span id="navbarModeBadge" class="mode-pill <%= activeMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %> d-none d-xl-inline-block">
-                                <%= activeMode === 'host' ? 'Host' : 'Guest' %>
+                        <% if (navUser) { %>
+                            <span id="navbarModeBadge" class="mode-pill <%= navMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %> d-none d-xl-inline-block">
+                                <%= navMode === 'host' ? 'Host' : 'Guest' %>
                             </span>
                         <% } %>
                         <i data-lucide="chevron-down" class="profile-chevron"></i>
                     </button>
 
                     <div class="profile-dropdown-menu" id="profileDropdownMenu" role="menu" aria-labelledby="profileMenuBtn">
-                        <% if (currUser) { %>
+                        <% if (navUser) { %>
                             <!-- Account Header -->
                             <div class="profile-dropdown-header">
                                 <div class="d-flex align-items-center gap-2">
-                                    <% if (currUser.avatar) { %>
-                                        <img src="<%= currUser.avatar %>" alt="<%= currUser.username %>" class="profile-dropdown-avatar">
+                                    <% if (navUser.avatar) { %>
+                                        <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-dropdown-avatar">
                                     <% } else { %>
                                         <div class="profile-dropdown-avatar-fallback">
-                                            <%= (currUser.username || 'U').charAt(0).toUpperCase() %>
+                                            <%= (navUser.username || 'U').charAt(0).toUpperCase() %>
                                         </div>
                                     <% } %>
                                     <div class="min-w-0 flex-grow-1">
-                                        <div class="fw-semibold text-truncate"><%= currUser.username %></div>
-                                        <div class="small text-muted text-truncate"><%= currUser.email %></div>
+                                        <div class="fw-semibold text-truncate"><%= navUser.username %></div>
+                                        <div class="small text-muted text-truncate"><%= navUser.email %></div>
                                     </div>
                                 </div>
                                 <div class="mt-2 d-flex align-items-center justify-content-between">
                                     <span class="small text-muted">Active mode</span>
-                                    <span id="dropdownModeBadge" class="mode-pill <%= activeMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %>">
-                                        <%= activeMode === 'host' ? 'Host Mode' : 'Guest Mode' %>
+                                    <span id="dropdownModeBadge" class="mode-pill <%= navMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %>">
+                                        <%= navMode === 'host' ? 'Host Mode' : 'Guest Mode' %>
                                     </span>
                                 </div>
                             </div>
@@ -114,7 +121,7 @@
 
                             <div class="profile-dropdown-divider"></div>
 
-                            <% if (activeMode === 'host' && currUser.isHost) { %>
+                            <% if (navMode === 'host' && navUser.isHost) { %>
                                 <!-- HOSTING Section (only in Host Mode) -->
                                 <div class="profile-dropdown-section" data-mode-section="host">
                                     <div class="profile-section-title">Hosting</div>
@@ -168,7 +175,7 @@
                                 <!-- MODE SWITCHING (Guest -> Host or Become a Host) -->
                                 <div class="profile-dropdown-section">
                                     <div class="profile-section-title">Mode Switching</div>
-                                    <% if (currUser.isHost) { %>
+                                    <% if (navUser.isHost) { %>
                                         <form action="/account/switch-mode" method="POST" class="m-0" data-mode-switch-form>
                                             <input type="hidden" name="mode" value="host">
                                             <button type="submit" class="profile-dropdown-item profile-dropdown-btn" role="menuitem">
