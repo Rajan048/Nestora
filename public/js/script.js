@@ -50,6 +50,12 @@
     const toggleMenu = () => {
       const isOpen = profileMenu.classList.toggle('show');
       profileBtn.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen && window.bootstrap?.Collapse) {
+        const navCollapse = document.getElementById('navbarNavAltMarkup');
+        if (navCollapse?.classList.contains('show')) {
+          window.bootstrap.Collapse.getOrCreateInstance(navCollapse).hide();
+        }
+      }
     };
 
     profileBtn.addEventListener('click', (e) => {

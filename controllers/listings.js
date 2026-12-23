@@ -50,9 +50,9 @@ module.exports.index = async (req, res) => {
         { description: { $regex: search, $options: "i" } },
         { nearbyPlaces: { $regex: search, $options: "i" } }
       ]
-    });
+    }).populate("reviews");
   } else {
-    allListings = await Listing.find({});
+    allListings = await Listing.find({}).populate("reviews");
   }
 
   let wishlistIds = new Set();

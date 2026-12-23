@@ -3,32 +3,32 @@
     <!-- Index styles moved to style.css -->
 
     <!-- FILTERS + TAX TOGGLE -->
-    <div class="filters-container">
-        <div id="filters">
-            <% const filterIcons=[ {cat: "trending" , icon: "fa-fire" , label: "Trending" }, {cat: "rooms" ,
-                icon: "fa-bed" , label: "Rooms" }, {cat: "cities" , icon: "fa-mountain-city" , label: "Iconic cities" },
-                {cat: "mountains" , icon: "fa-mountain" , label: "Mountains" }, {cat: "castles" ,
-                icon: "fa-fort-awesome" , label: "Castles" }, {cat: "pools" , icon: "fa-person-swimming" ,
-                label: "Amazing Pools" }, {cat: "camping" , icon: "fa-campground" , label: "Camping" }, {cat: "farms" ,
-                icon: "fa-cow" , label: "Farms" }, {cat: "arctic" , icon: "fa-snowflake" , label: "Arctic" },
-                {cat: "beach" , icon: "fa-umbrella-beach" , label: "Beachfront" }, {cat: "cabins" , icon: "fa-tree" ,
-                label: "Cabins" }, {cat: "urban" , icon: "fa-city" , label: "Urban Stays" }, {cat: "historic" ,
-                icon: "fa-chess-rook" , label: "Historic" }, {cat: "lakeside" , icon: "fa-water" , label: "Lakeside" }
-                ]; %>
-                <% for(let f of filterIcons) { %>
-                    <div class="filter" data-category="<%= f.cat %>">
-                        <i class="fa-solid <%= f.icon %>"></i>
-                        <p>
-                            <%= f.label %>
-                        </p>
-                    </div>
-                    <% } %>
+    <div class="filters-bar">
+        <div class="filters-container">
+            <div id="filters" role="tablist" aria-label="Listing categories">
+                <% const filterIcons=[ {cat: "trending" , icon: "fa-fire" , label: "Trending" }, {cat: "rooms" ,
+                    icon: "fa-bed" , label: "Rooms" }, {cat: "cities" , icon: "fa-mountain-city" , label: "Iconic cities" },
+                    {cat: "mountains" , icon: "fa-mountain" , label: "Mountains" }, {cat: "castles" ,
+                    icon: "fa-fort-awesome" , label: "Castles" }, {cat: "pools" , icon: "fa-person-swimming" ,
+                    label: "Amazing Pools" }, {cat: "camping" , icon: "fa-campground" , label: "Camping" }, {cat: "farms" ,
+                    icon: "fa-cow" , label: "Farms" }, {cat: "arctic" , icon: "fa-snowflake" , label: "Arctic" },
+                    {cat: "beach" , icon: "fa-umbrella-beach" , label: "Beachfront" }, {cat: "cabins" , icon: "fa-tree" ,
+                    label: "Cabins" }, {cat: "urban" , icon: "fa-city" , label: "Urban Stays" }, {cat: "historic" ,
+                    icon: "fa-chess-rook" , label: "Historic" }, {cat: "lakeside" , icon: "fa-water" , label: "Lakeside" }
+                    ]; %>
+                    <% for(let f of filterIcons) { %>
+                        <button type="button" class="filter" data-category="<%= f.cat %>" aria-pressed="false">
+                            <i class="fa-solid <%= f.icon %>" aria-hidden="true"></i>
+                            <span><%= f.label %></span>
+                        </button>
+                        <% } %>
+            </div>
         </div>
 
-        <div class="tax-toggle">
-            <div class="form-check-reverse form-switch">
-                <input class="form-check-input" type="checkbox" role="switch" id="taxSwitch">
+        <div class="tax-toggle-row">
+            <div class="tax-toggle form-switch">
                 <label class="form-check-label" for="taxSwitch">Display total after taxes</label>
+                <input class="form-check-input" type="checkbox" role="switch" id="taxSwitch">
             </div>
         </div>
     </div>
@@ -71,15 +71,30 @@
                                     </button>
                                 </div>
                                 <div class="card-body">
-                                    <div class="card-text">
-                                        <p class="listing-title fw-bold">
-                                            <%= listing.title %>
-                                        </p>
-                                        <p class="listing-price text-dark">
-                                            <span class="fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>  shortly
-                                            <span class="tax-info">+ 18% GST</span>
-                                        </p>
+                                    <% const cardReviews = Array.isArray(listing.reviews) ? listing.reviews : []; %>
+                                    <% const cardReviewCount = cardReviews.length; %>
+                                    <% const cardAvgRating = cardReviewCount > 0
+                                        ? cardReviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / cardReviewCount
+                                        : null; %>
+                                    <div class="listing-card-heading">
+                                        <p class="listing-title"><%= listing.title %></p>
+                                        <% if (cardAvgRating !== null) { %>
+                                            <span class="listing-rating" aria-label="Rated <%= cardAvgRating.toFixed(1) %> out of 5 from <%= cardReviewCount %> reviews">
+                                                <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                                <span><%= cardAvgRating.toFixed(1) %></span>
+                                                <span class="listing-rating-count">(<%= cardReviewCount %>)</span>
+                                            </span>
+                                        <% } %>
                                     </div>
+                                    <p class="listing-location">
+                                        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                        <span><%= [listing.location, listing.country].filter(Boolean).join(', ') %></span>
+                                    </p>
+                                    <p class="listing-price">
+                                        <span class="listing-price-amount fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
+                                        <span class="listing-price-unit">/ night</span>
+                                        <span class="tax-info">+ 18% GST</span>
+                                    </p>
                                 </div>
                             </div>
                     </a>

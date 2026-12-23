@@ -1,113 +1,80 @@
-<%
-  const navUser = typeof currUser !== "undefined" ? currUser : null;
-  const navMode =
-    typeof activeMode !== "undefined" && navUser && navUser.isHost && activeMode === "host"
-      ? "host"
-      : "guest";
-%>
-<nav class="navbar navbar-expand-md bg-body-light border-bottom sticky-top nestora-navbar">
-    <div class="container-fluid">
-        <!-- Left side: Brand & Explore -->
-        <div class="d-flex align-items-center gap-2 gap-md-3">
-            <a class="navbar-brand m-0" href="/listings" aria-label="Nestora Home">
-                <i class="fa-solid fa-compass"></i>
-            </a>
-
-            <a class="nav-link fw-medium d-none d-sm-inline-block" href="/listings">Explore</a>
-        </div>
-
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-            <div class="navbar-nav d-sm-none">
-                <a class="nav-link" href="/listings">Explore</a>
+<% const navUser=typeof currUser !=="undefined" ? currUser : null; const navMode=typeof activeMode !=="undefined" &&
+    navUser && navUser.isHost && activeMode==="host" ? "host" : "guest" ; %>
+    <nav class="navbar navbar-expand-md bg-body-light border-bottom nestora-navbar">
+        <div class="container-fluid nestora-nav-inner">
+            <!-- Left side: Brand only (Explore link removed for a cleaner navbar) -->
+            <div class="nestora-brand-group d-flex align-items-center gap-2 gap-md-3">
+                <a class="navbar-brand m-0 nestora-brand" href="/listings" aria-label="Nestora Home">
+                    <span class="nestora-brand-mark"><i class="fa-solid fa-compass"></i></span>
+                    <span class="nestora-brand-name">Nestora</span>
+                </a>
             </div>
 
-            <!-- Center: Redesigned Destination Search Bar & Button -->
-            <div class="navbar-nav mx-auto search-container">
-                <form class="nestora-search-bar w-100" role="search" action="/listings" method="GET">
-                    <i data-lucide="map-pin" class="search-pin-icon" aria-hidden="true"></i>
-                    <input
-                        id="navbarSearchInput"
-                        class="form-control search-input"
-                        type="search"
-                        name="search"
-                        placeholder="Where do you want to stay?"
-                        aria-label="Where do you want to stay?"
-                        autocomplete="off"
-                        value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
-                    />
-                    <button
-                        type="button"
-                        id="searchClearBtn"
-                        class="search-clear-btn <%= typeof searchQuery !== 'undefined' && searchQuery ? 'is-visible' : '' %>"
-                        aria-label="Clear search"
-                    >
-                        <i data-lucide="x" aria-hidden="true"></i>
-                    </button>
-                    <button class="btn search-btn" type="submit" aria-label="Search">
-                        <i data-lucide="search" class="search-btn-icon" aria-hidden="true"></i>
-                        <span>Search</span>
-                    </button>
-                </form>
-            </div>
-
-            <!-- Right side: Account Dropdown -->
-            <div class="navbar-nav ms-auto align-items-md-center">
+            <!-- Right side: Account & Menu Controls -->
+            <div class="nestora-nav-actions ms-auto order-md-3">
                 <div class="profile-menu-wrapper" id="profileDropdownContainer">
-                    <button
-                        type="button"
-                        class="profile-trigger-btn"
-                        id="profileMenuBtn"
-                        aria-expanded="false"
-                        aria-haspopup="true"
-                        aria-controls="profileDropdownMenu"
-                    >
+                    <button type="button" class="profile-trigger-btn" id="profileMenuBtn" aria-expanded="false"
+                        aria-haspopup="true" aria-controls="profileDropdownMenu">
                         <% if (navUser && navUser.avatar) { %>
-                            <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-trigger-avatar" id="navbarAvatarImg" data-avatar-img="navbar">
-                            <i data-lucide="circle-user" class="profile-trigger-icon d-none" id="navbarAvatarIcon" data-avatar-icon="navbar"></i>
-                        <% } else { %>
-                            <img src="" alt="<%= navUser ? navUser.username : 'Account' %>" class="profile-trigger-avatar d-none" id="navbarAvatarImg" data-avatar-img="navbar">
-                            <i data-lucide="circle-user" class="profile-trigger-icon" id="navbarAvatarIcon" data-avatar-icon="navbar"></i>
-                        <% } %>
-                        <span class="profile-trigger-label d-none d-lg-inline">
-                            <%= navUser ? navUser.username : 'Account' %>
-                        </span>
-                        <% if (navUser) { %>
-                            <span id="navbarModeBadge" class="mode-pill <%= navMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %> d-none d-xl-inline-block">
-                                <%= navMode === 'host' ? 'Host' : 'Guest' %>
-                            </span>
-                        <% } %>
-                        <i data-lucide="chevron-down" class="profile-chevron"></i>
+                            <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>"
+                                class="profile-trigger-avatar" id="navbarAvatarImg" data-avatar-img="navbar">
+                            <i data-lucide="circle-user" class="profile-trigger-icon d-none" id="navbarAvatarIcon"
+                                data-avatar-icon="navbar"></i>
+                            <% } else { %>
+                                <img src="" alt="<%= navUser ? navUser.username : 'Account' %>"
+                                    class="profile-trigger-avatar d-none" id="navbarAvatarImg" data-avatar-img="navbar">
+                                <i data-lucide="circle-user" class="profile-trigger-icon" id="navbarAvatarIcon"
+                                    data-avatar-icon="navbar"></i>
+                                <% } %>
+                                    <span class="profile-trigger-label d-none d-lg-inline">
+                                        <%= navUser ? navUser.username : 'Account' %>
+                                    </span>
+                                    <% if (navUser) { %>
+                                        <span id="navbarModeBadge"
+                                            class="mode-pill <%= navMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %> d-none d-xl-inline-block">
+                                            <%= navMode==='host' ? 'Host' : 'Guest' %>
+                                        </span>
+                                        <% } %>
+                                            <i data-lucide="chevron-down" class="profile-chevron"></i>
                     </button>
 
-                    <div class="profile-dropdown-menu" id="profileDropdownMenu" role="menu" aria-labelledby="profileMenuBtn">
+                    <div class="profile-dropdown-menu" id="profileDropdownMenu" role="menu"
+                        aria-labelledby="profileMenuBtn">
                         <% if (navUser) { %>
                             <!-- Account Header -->
                             <div class="profile-dropdown-header">
                                 <div class="d-flex align-items-center gap-2">
                                     <% if (navUser.avatar) { %>
-                                        <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-dropdown-avatar" id="dropdownAvatarImg" data-avatar-img="dropdown">
-                                        <div class="profile-dropdown-avatar-fallback d-none" id="dropdownAvatarFallback" data-avatar-fallback="dropdown">
-                                            <%= (navUser.username || 'U').charAt(0).toUpperCase() %>
+                                        <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>"
+                                            class="profile-dropdown-avatar" id="dropdownAvatarImg"
+                                            data-avatar-img="dropdown">
+                                        <div class="profile-dropdown-avatar-fallback d-none" id="dropdownAvatarFallback"
+                                            data-avatar-fallback="dropdown">
+                                            <%= (navUser.username || 'U' ).charAt(0).toUpperCase() %>
                                         </div>
-                                    <% } else { %>
-                                        <img src="" alt="<%= navUser.username %>" class="profile-dropdown-avatar d-none" id="dropdownAvatarImg" data-avatar-img="dropdown">
-                                        <div class="profile-dropdown-avatar-fallback" id="dropdownAvatarFallback" data-avatar-fallback="dropdown">
-                                            <%= (navUser.username || 'U').charAt(0).toUpperCase() %>
-                                        </div>
-                                    <% } %>
-                                    <div class="min-w-0 flex-grow-1">
-                                        <div class="fw-semibold text-truncate"><%= navUser.username %></div>
-                                        <div class="small text-muted text-truncate"><%= navUser.email %></div>
-                                    </div>
+                                        <% } else { %>
+                                            <img src="" alt="<%= navUser.username %>"
+                                                class="profile-dropdown-avatar d-none" id="dropdownAvatarImg"
+                                                data-avatar-img="dropdown">
+                                            <div class="profile-dropdown-avatar-fallback" id="dropdownAvatarFallback"
+                                                data-avatar-fallback="dropdown">
+                                                <%= (navUser.username || 'U' ).charAt(0).toUpperCase() %>
+                                            </div>
+                                            <% } %>
+                                                <div class="min-w-0 flex-grow-1">
+                                                    <div class="fw-semibold text-truncate">
+                                                        <%= navUser.username %>
+                                                    </div>
+                                                    <div class="small text-muted text-truncate">
+                                                        <%= navUser.email %>
+                                                    </div>
+                                                </div>
                                 </div>
                                 <div class="mt-2 d-flex align-items-center justify-content-between">
                                     <span class="small text-muted">Active mode</span>
-                                    <span id="dropdownModeBadge" class="mode-pill <%= navMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %>">
-                                        <%= navMode === 'host' ? 'Host Mode' : 'Guest Mode' %>
+                                    <span id="dropdownModeBadge"
+                                        class="mode-pill <%= navMode === 'host' ? 'mode-pill-host' : 'mode-pill-guest' %>">
+                                        <%= navMode==='host' ? 'Host Mode' : 'Guest Mode' %>
                                     </span>
                                 </div>
                             </div>
@@ -127,11 +94,12 @@
 
                             <div class="profile-dropdown-divider"></div>
 
-                            <% if (navMode === 'host' && navUser.isHost) { %>
+                            <% if (navMode==='host' && navUser.isHost) { %>
                                 <!-- HOSTING Section (only in Host Mode) -->
                                 <div class="profile-dropdown-section" data-mode-section="host">
                                     <div class="profile-section-title">Hosting</div>
-                                    <a href="/account/host-dashboard" class="profile-dropdown-item is-highlighted" role="menuitem">
+                                    <a href="/account/host-dashboard" class="profile-dropdown-item is-highlighted"
+                                        role="menuitem">
                                         <i data-lucide="layout-dashboard"></i>
                                         <span>Host Dashboard</span>
                                     </a>
@@ -156,83 +124,149 @@
                                     <div class="profile-section-title">Mode Switching</div>
                                     <form action="/account/switch-mode" method="POST" class="m-0" data-mode-switch-form>
                                         <input type="hidden" name="mode" value="guest">
-                                        <button type="submit" class="profile-dropdown-item profile-dropdown-btn" role="menuitem">
+                                        <button type="submit" class="profile-dropdown-item profile-dropdown-btn"
+                                            role="menuitem">
                                             <i data-lucide="repeat"></i>
                                             <span>Switch to Guest</span>
                                         </button>
                                     </form>
                                 </div>
-                            <% } else { %>
-                                <!-- GUEST Section (only in Guest Mode) -->
-                                <div class="profile-dropdown-section" data-mode-section="guest">
-                                    <div class="profile-section-title">Guest</div>
-                                    <a href="/bookings/my-bookings" class="profile-dropdown-item" role="menuitem">
-                                        <i data-lucide="calendar-check"></i>
-                                        <span>My Bookings</span>
-                                    </a>
-                                    <a href="/wishlist" class="profile-dropdown-item" role="menuitem">
-                                        <i data-lucide="heart"></i>
-                                        <span>My Wishlist</span>
-                                    </a>
-                                    <a href="/account/my-reviews" class="profile-dropdown-item" role="menuitem">
-                                        <i data-lucide="star"></i>
-                                        <span>My Reviews</span>
-                                    </a>
-                                </div>
-
-                                <div class="profile-dropdown-divider"></div>
-
-                                <!-- MODE SWITCHING (Guest -> Host or Become a Host) -->
-                                <div class="profile-dropdown-section">
-                                    <div class="profile-section-title">Mode Switching</div>
-                                    <% if (navUser.isHost) { %>
-                                        <form action="/account/switch-mode" method="POST" class="m-0" data-mode-switch-form>
-                                            <input type="hidden" name="mode" value="host">
-                                            <button type="submit" class="profile-dropdown-item profile-dropdown-btn" role="menuitem">
-                                                <i data-lucide="repeat"></i>
-                                                <span>Switch to Hosting</span>
-                                            </button>
-                                        </form>
-                                    <% } else { %>
-                                        <a href="/account/become-host" class="profile-dropdown-item text-danger fw-semibold" role="menuitem">
-                                            <i data-lucide="sparkles"></i>
-                                            <span>Become a Host</span>
+                                <% } else { %>
+                                    <!-- GUEST Section (only in Guest Mode) -->
+                                    <div class="profile-dropdown-section" data-mode-section="guest">
+                                        <div class="profile-section-title">Guest</div>
+                                        <a href="/bookings/my-bookings" class="profile-dropdown-item" role="menuitem">
+                                            <i data-lucide="calendar-check"></i>
+                                            <span>My Bookings</span>
                                         </a>
+                                        <a href="/wishlist" class="profile-dropdown-item" role="menuitem">
+                                            <i data-lucide="heart"></i>
+                                            <span>My Wishlist</span>
+                                        </a>
+                                        <a href="/account/my-reviews" class="profile-dropdown-item" role="menuitem">
+                                            <i data-lucide="star"></i>
+                                            <span>My Reviews</span>
+                                        </a>
+                                    </div>
+
+                                    <div class="profile-dropdown-divider"></div>
+
+                                    <!-- MODE SWITCHING (Guest -> Host or Become a Host) -->
+                                    <div class="profile-dropdown-section">
+                                        <div class="profile-section-title">Mode Switching</div>
+                                        <% if (navUser.isHost) { %>
+                                            <form action="/account/switch-mode" method="POST" class="m-0"
+                                                data-mode-switch-form>
+                                                <input type="hidden" name="mode" value="host">
+                                                <button type="submit" class="profile-dropdown-item profile-dropdown-btn"
+                                                    role="menuitem">
+                                                    <i data-lucide="repeat"></i>
+                                                    <span>Switch to Hosting</span>
+                                                </button>
+                                            </form>
+                                            <% } else { %>
+                                                <a href="/account/become-host"
+                                                    class="profile-dropdown-item text-danger fw-semibold"
+                                                    role="menuitem">
+                                                    <i data-lucide="sparkles"></i>
+                                                    <span>Become a Host</span>
+                                                </a>
+                                                <% } %>
+                                    </div>
                                     <% } %>
-                                </div>
-                            <% } %>
 
-                            <div class="profile-dropdown-divider"></div>
+                                        <div class="profile-dropdown-divider"></div>
 
-                            <!-- LOGOUT Section (always visible in both modes) -->
-                            <div class="profile-dropdown-section">
-                                <a href="/logout" class="profile-dropdown-item text-danger" data-logout-btn role="menuitem">
-                                    <i data-lucide="log-out"></i>
-                                    <span>Logout</span>
-                                </a>
-                            </div>
-                        <% } else { %>
-                            <div class="profile-dropdown-section">
-                                <a href="/signup" class="profile-dropdown-item fw-semibold" role="menuitem">
-                                    <i data-lucide="user-plus"></i>
-                                    <span>Sign up</span>
-                                </a>
-                                <a href="/login" class="profile-dropdown-item" role="menuitem">
-                                    <i data-lucide="log-in"></i>
-                                    <span>Log in</span>
-                                </a>
-                            </div>
-                            <div class="profile-dropdown-divider"></div>
-                            <div class="profile-dropdown-section">
-                                <a href="/signup" class="profile-dropdown-item" role="menuitem">
-                                    <i data-lucide="sparkles"></i>
-                                    <span>Become a Host</span>
-                                </a>
-                            </div>
-                        <% } %>
+                                        <!-- LOGOUT Section (always visible in both modes) -->
+                                        <div class="profile-dropdown-section">
+                                            <a href="/logout" class="profile-dropdown-item text-danger" data-logout-btn
+                                                role="menuitem">
+                                                <i data-lucide="log-out"></i>
+                                                <span>Logout</span>
+                                            </a>
+                                        </div>
+                                        <% } else { %>
+                                            <div class="profile-dropdown-section">
+                                                <a href="/signup" class="profile-dropdown-item fw-semibold"
+                                                    role="menuitem">
+                                                    <i data-lucide="user-plus"></i>
+                                                    <span>Sign up</span>
+                                                </a>
+                                                <a href="/login" class="profile-dropdown-item" role="menuitem">
+                                                    <i data-lucide="log-in"></i>
+                                                    <span>Log in</span>
+                                                </a>
+                                            </div>
+                                            <div class="profile-dropdown-divider"></div>
+                                            <div class="profile-dropdown-section">
+                                                <a href="/signup" class="profile-dropdown-item" role="menuitem">
+                                                    <i data-lucide="sparkles"></i>
+                                                    <span>Become a Host</span>
+                                                </a>
+                                            </div>
+                                            <% } %>
                     </div>
+                </div>
+
+                <button class="navbar-toggler nestora-toggler d-md-none" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbarNavAltMarkup" aria-controls="navbarNavAltMarkup" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                    <span class="nestora-toggler-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                </button>
+            </div>
+
+            <!-- Destination Search Bar (full width on mobile, centered on desktop) -->
+            <div class="navbar-nav search-container order-md-2">
+                <form class="nestora-search-bar w-100" role="search" action="/listings" method="GET">
+                    <i data-lucide="map-pin" class="search-pin-icon" aria-hidden="true"></i>
+                    <input id="navbarSearchInput" class="form-control search-input" type="search" name="search"
+                        placeholder="Where do you want to stay?" aria-label="Where do you want to stay?"
+                        autocomplete="off" value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>" />
+                    <button type="button" id="searchClearBtn"
+                        class="search-clear-btn <%= typeof searchQuery !== 'undefined' && searchQuery ? 'is-visible' : '' %>"
+                        aria-label="Clear search">
+                        <i data-lucide="x" aria-hidden="true"></i>
+                    </button>
+                    <button class="btn search-btn" type="submit" aria-label="Search">
+                        <i data-lucide="search" class="search-btn-icon" aria-hidden="true"></i>
+                        <span>Search</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Mobile quick-access menu (account controls remain in the top-right trigger) -->
+            <div class="collapse navbar-collapse order-md-4" id="navbarNavAltMarkup">
+                <div class="nestora-mobile-menu d-md-none">
+                    <% if (navUser) { %>
+                        <% if (navMode==='host' && navUser.isHost) { %>
+                            <a class="nestora-mobile-link" href="/account/host-dashboard">
+                                <i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Host Dashboard</span>
+                            </a>
+                            <a class="nestora-mobile-link" href="/bookings/host">
+                                <i data-lucide="calendar-clock" aria-hidden="true"></i><span>My Reservations</span>
+                            </a>
+                            <% } else { %>
+                                <a class="nestora-mobile-link" href="/bookings/my-bookings">
+                                    <i data-lucide="calendar-check" aria-hidden="true"></i><span>My Bookings</span>
+                                </a>
+                                <a class="nestora-mobile-link" href="/wishlist">
+                                    <i data-lucide="heart" aria-hidden="true"></i><span>My Wishlist</span>
+                                </a>
+                                <% } %>
+                                    <% } else { %>
+                                        <a class="nestora-mobile-link" href="/login">
+                                            <i data-lucide="log-in" aria-hidden="true"></i><span>Log in</span>
+                                        </a>
+                                        <a class="nestora-mobile-link" href="/signup">
+                                            <i data-lucide="user-plus" aria-hidden="true"></i><span>Sign up</span>
+                                        </a>
+                                        <% } %>
+                                            <a class="nestora-mobile-link" href="/help-center">
+                                                <i data-lucide="life-buoy" aria-hidden="true"></i><span>Help
+                                                    Center</span>
+                                            </a>
                 </div>
             </div>
         </div>
-    </div>
-</nav>
+        </div>
+    </nav>

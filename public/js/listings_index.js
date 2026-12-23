@@ -7,6 +7,16 @@ if (taxSwitch) {
             info.style.display = taxSwitch.checked ? "inline" : "none";
         });
     });
+
+    // Make the entire control clickable without duplicating the change handler
+    const taxToggle = taxSwitch.closest(".tax-toggle");
+    if (taxToggle) {
+        taxToggle.addEventListener("click", (e) => {
+            if (e.target.closest("label, input")) return;
+            taxSwitch.checked = !taxSwitch.checked;
+            taxSwitch.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+    }
 }
 
 // FILTER CLICK
@@ -18,17 +28,13 @@ function applyFilter(selectedFilter) {
 
     // Remove active state from all filters
     filters.forEach(f => {
-        f.style.opacity = "0.7";
-        f.style.border = "none";
-        f.style.borderRadius = "";
-        f.style.padding = "";
+        f.classList.remove("is-active");
+        f.setAttribute("aria-pressed", "false");
     });
 
     // Add active state to selected filter
-    selectedFilter.style.opacity = "1";
-    selectedFilter.style.border = "2px solid var(--brand-color-hover, #fe6872)";
-    selectedFilter.style.borderRadius = "10px";
-    selectedFilter.style.padding = "0.3rem";
+    selectedFilter.classList.add("is-active");
+    selectedFilter.setAttribute("aria-pressed", "true");
 
     // Get all cards
     const cards = document.querySelectorAll(".listing-card");
@@ -97,8 +103,6 @@ filters.forEach(filter => {
       icon.classList.toggle('fa-solid', saved);
       icon.classList.toggle('fa-regular', !saved);
     }
-    btn.style.color = saved ? 'var(--brand-color)' : 'rgba(0,0,0,0.5)';
-    btn.style.textShadow = saved ? 'none' : '0px 0px 2px rgba(255, 255, 255, 0.8), 0px 0px 4px rgba(255, 255, 255, 0.3)';
   };
 
   buttons.forEach((btn) => {
@@ -114,14 +118,14 @@ filters.forEach(filter => {
       const isAuthenticated = btn.dataset.isAuthenticated === 'true';
       if (!isAuthenticated) {
         // Server gate sets flash + redirectUrl session, then redirects to login
-        window.location.href = /wishlist/;
+        window.location.href = `/wishlist/${listingId}`;
         return;
       }
 
       btn.disabled = true;
       btn.style.opacity = '0.7';
       try {
-        const res = await fetch(/wishlist//toggle, {
+        const res = await fetch(`/wishlist/${listingId}/toggle`, {
           method: 'POST',
           headers: { 'Accept': 'application/json' },
         });
