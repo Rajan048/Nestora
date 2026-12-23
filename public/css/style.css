@@ -52,17 +52,13 @@ body {
     justify-content: center;
     width: 34px;
     height: 34px;
-    border-radius: 10px;
-    background-color: var(--brand-color);
-    color: #ffffff;
-    font-size: 0.95rem;
 }
 
-/* Original compass glyph stays visible (white on coral) inside the brand badge */
-.nestora-brand-mark .fa-compass {
-    color: #ffffff;
-    font-size: 1rem;
-    line-height: 1;
+.nestora-logo-svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .nestora-nav-actions {
@@ -1126,8 +1122,6 @@ footer {
     .nestora-brand-mark {
         width: 30px;
         height: 30px;
-        border-radius: 9px;
-        font-size: 0.85rem;
     }
 
     .nestora-nav-actions {

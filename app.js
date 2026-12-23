@@ -88,7 +88,7 @@ app.use(
   express.static(path.join(__dirname, "node_modules/@emailjs/browser/dist"))
 );
 
-app.get(["/favicon.ico", "/images/favicon.svg"], (req, res) => {
+app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
 
