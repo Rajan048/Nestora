@@ -1,512 +1,942 @@
 <% layout("/layouts/boilerplate") %>
 
-    <div class="row mt-3">
+<%
+  const galleryImages = (Array.isArray(listing.images) && listing.images.length > 0)
+    ? listing.images.slice(0, 4)
+    : (listing.image && listing.image.url ? [listing.image] : [{ url: "/images/no-image.png", filename: "" }]);
 
-        <!-- TITLE -->
-        <div class="col-10 offset-1 col-md-8 offset-md-2">
-            <h3>
-                <%= listing.title %>
-            </h3>
-        </div>
+  const locationLabel = [listing.location, listing.country].filter(Boolean).join(", ");
+  const fullAddress = listing.address || locationLabel || "Location details available on request";
+  const isListingOwner = Boolean(currUser && listing.owner && listing.owner._id && listing.owner._id.equals(currUser._id));
+  const ownerName = (listing.owner && listing.owner.username) ? listing.owner.username : "Nestora Host";
+  const ownerInitial = ownerName.charAt(0).toUpperCase();
+  const ownerAvatar = (listing.owner && listing.owner.avatar) ? listing.owner.avatar : "";
+  const hasCoords = Boolean(listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2);
+  const ratingValue = (typeof avgRating !== "undefined" && typeof avgRating === "number" && !Number.isNaN(avgRating)) ? avgRating : null;
+  const ratingText = ratingValue ? ratingValue.toFixed(2).replace(/\.00$/, ".0") : null;
+  const reviewsTotal = (typeof reviewCount !== "undefined" && typeof reviewCount === "number")
+    ? reviewCount
+    : (Array.isArray(listing.reviews) ? listing.reviews.length : 0);
+  const bookingDefaults = (typeof pendingBooking !== "undefined" && pendingBooking)
+    ? pendingBooking
+    : { checkIn: "", checkOut: "", guests: 1 };
+  const amenitiesSource = (typeof amenities !== "undefined")
+    ? amenities
+    : (Array.isArray(listing && listing.amenities) ? listing.amenities : []);
+  const safeAmenities = Array.isArray(amenitiesSource)
+    ? amenitiesSource.map((a) => String(a).trim()).filter(Boolean)
+    : (typeof amenitiesSource === "string" && amenitiesSource.trim()
+      ? amenitiesSource.split(",").map((a) => a.trim()).filter(Boolean)
+      : []);
+%>
 
-        <!-- LISTING GALLERY -->
-        <% const galleryImages = (Array.isArray(listing.images) && listing.images.length > 0) ? listing.images.slice(0, 4) : (listing.image && listing.image.url ? [listing.image] : [{ url: '/images/no-image.png' }]); %>
-        <div class="col-12 col-md-8 offset-md-2 show-card mt-3">
-            <!-- Desktop / Tablet Airbnb-style Gallery -->
-            <div class="nestora-gallery-wrapper position-relative d-none d-md-block">
-                <div class="nestora-gallery-grid gallery-count-<%= galleryImages.length %>">
-                    <% galleryImages.forEach((img, idx) => { %>
-                        <div class="gallery-tile gallery-tile-<%= idx %>" data-gallery-index="<%= idx %>" role="button" tabindex="0" aria-label="View photo <%= idx + 1 %> of <%= galleryImages.length %>">
-                            <img src="<%= img.url %>" alt="<%= listing.title %> - photo <%= idx + 1 %>" loading="<%= idx === 0 ? 'eager' : 'lazy' %>" onerror="this.src='/images/no-image.png'; this.onerror=null;">
-                        </div>
-                    <% }) %>
-                </div>
-                <button type="button" class="btn btn-light btn-sm gallery-counter-btn shadow-sm" data-gallery-open="0">
-                    <i data-lucide="images" style="width: 15px; height: 15px;"></i>
-                    <span>1 / <%= galleryImages.length %> · View photos</span>
-                </button>
-            </div>
+<div class="listing-show-page container-fluid px-0">
+  <div class="container listing-show-container my-3 my-md-4">
 
-            <!-- Mobile Swipeable Carousel -->
-            <div class="nestora-mobile-carousel-wrap position-relative d-md-none">
-                <div class="nestora-mobile-carousel" id="mobileGalleryCarousel">
-                    <% galleryImages.forEach((img, idx) => { %>
-                        <div class="mobile-carousel-slide" data-gallery-index="<%= idx %>">
-                            <img src="<%= img.url %>" alt="<%= listing.title %> - photo <%= idx + 1 %>" onerror="this.src='/images/no-image.png'; this.onerror=null;">
-                        </div>
-                    <% }) %>
-                </div>
-                <span class="mobile-gallery-counter" id="mobileGalleryCounter">1 / <%= galleryImages.length %></span>
-            </div>
-
-            <div class="card border-0 mt-3">
-
-                <div class="card-body px-0">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="owner-info">
-                            <h5 class="mb-0">Hosted by <%= listing.owner ? listing.owner.username : 'Nestora Host' %>
-                            </h5>
-                            <% const hostMeta = []; %>
-                            <% if (listing.owner && listing.owner.isSuperhost) { hostMeta.push('Superhost'); } %>
-                            <% if (typeof hostingDuration !== 'undefined' && hostingDuration) { hostMeta.push(hostingDuration); } %>
-                            <% if (hostMeta.length > 0) { %>
-                                <p class="text-muted mb-0 small"><%= hostMeta.join(' · ') %></p>
-                            <% } %>
-                        </div>
-                    </div>
-
-                    <hr class="my-4">
-
-                    <div class="description-section">
-                        <h4 class="h5 fw-bold">About this space</h4>
-                        <p class="card-text text-secondary">
-                            <%= listing.description %>
-                        </p>
-                    </div>
-
-                    <hr class="my-4">
-
-                    <div class="pricing-section">
-                        <h4 class="h5 fw-bold">Pricing Details</h4>
-                        <p class="card-text fs-5">
-                            <span class="fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
-                            <span class="text-muted fw-normal">/ night</span>
-                        </p>
-                    </div>
-
-                    <% if (listing.address || (listing.nearbyPlaces && listing.nearbyPlaces.length> 0)) { %>
-                        <hr class="my-4">
-                        <div class="location-highlights">
-                            <h4 class="h5 fw-bold">Location Highlights</h4>
-
-                            <% if (listing.address) { %>
-                                <p class="card-text mb-2">
-                                    <i class="fa-solid fa-location-dot me-2 text-danger"></i>
-                                    <%= listing.address %>
-                                </p>
-                                <% } %>
-
-                                    <% if (listing.nearbyPlaces && listing.nearbyPlaces.length> 0) { %>
-                                        <div class="d-flex flex-wrap gap-2 mt-3">
-                                            <% listing.nearbyPlaces.forEach((place)=> { %>
-                                                <span
-                                                    class="badge rounded-pill border text-dark bg-light px-3 py-2 fw-normal">
-                                                    <i class="fa-solid fa-map-pin me-1 text-muted"></i>
-                                                    <%= place %>
-                                                </span>
-                                                <% }); %>
-                                        </div>
-                                        <% } %>
-                        </div>
-                        <% } %>
-                </div>
-            </div>
-        </div>
-
-        <!-- MAP -->
-        <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length===2) { %>
-            <div class="col-12 col-md-6 offset-md-3 mt-3">
-                <div id="map" style="height: 350px; width: 100%;" class="rounded shadow-sm"></div>
-            </div>
-            <% } %>
-
-                <!-- OWNER ACTIONS -->
-                <% const isListingOwner = Boolean(currUser && listing.owner && listing.owner._id && listing.owner._id.equals(currUser._id)); %>
-                <% if (isListingOwner) { %>
-                    <% const ownerCoverUrl = (galleryImages && galleryImages.length > 0 ? galleryImages[0].url : '') || ''; %>
-                    <div class="col-12 col-md-6 offset-md-3 mt-3 d-flex justify-content-between">
-                        <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark">Edit</a>
-                        <button
-                            type="button"
-                            class="btn btn-outline-danger"
-                            data-delete-listing
-                            data-listing-id="<%= listing._id %>"
-                            data-listing-title="<%= listing.title %>"
-                            data-listing-location="<%= listing.address || [listing.location, listing.country].filter(Boolean).join(', ') %>"
-                            data-listing-image="<%= ownerCoverUrl %>"
-                            data-redirect-after="/listings"
-                        >
-                            Delete
-                        </button>
-                    </div>
-
-                    <!-- SELF-BOOKING RESTRICTION NOTICE -->
-                    <div class="col-12 col-md-8 offset-md-2 col-lg-6 offset-lg-3 mt-4 mb-4">
-                        <div class="alert alert-warning border rounded-4 p-3 mb-0 d-flex align-items-center gap-2" role="alert">
-                            <i data-lucide="shield-alert" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
-                            <div>
-                                <strong>You cannot book your own property.</strong>
-                                <div class="small text-muted">This property belongs to your account. You can still book properties listed by other hosts.</div>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Header -->
+    <section class="listing-show-header mb-3 mb-md-4">
+      <div class="d-flex flex-column flex-lg-row align-items-lg-start justify-content-between gap-3">
+        <div class="min-w-0">
+          <p class="listing-show-eyebrow mb-2">Nestora stay</p>
+          <h1 class="listing-show-title mb-2"><%= listing.title %></h1>
+          <div class="listing-show-meta d-flex flex-wrap align-items-center gap-2 gap-md-3">
+            <span class="listing-meta-item">
+              <i data-lucide="map-pin"></i>
+              <span><%= locationLabel || "Location available on map" %></span>
+            </span>
+            <% if (ratingValue) { %>
+              <span class="listing-meta-dot d-none d-md-inline">•</span>
+              <span class="listing-meta-item">
+                <i data-lucide="star" class="meta-star"></i>
+                <span class="fw-semibold text-dark"><%= ratingText %></span>
+                <span class="text-muted">(<%= reviewsTotal %> <%= reviewsTotal === 1 ? "review" : "reviews" %>)</span>
+              </span>
+            <% } else { %>
+              <span class="listing-meta-dot d-none d-md-inline">•</span>
+              <span class="listing-meta-item text-muted">
+                <i data-lucide="star"></i>
+                <span>New listing</span>
+                <% if (reviewsTotal > 0) { %>
+                  <span>(<%= reviewsTotal %>)</span>
                 <% } %>
-
-                        <!-- BOOKING -->
-                        <% const bookingDefaults = typeof pendingBooking !== 'undefined' ? pendingBooking : { checkIn: '', checkOut: '', guests: 1 }; %>
-                        <% if (!isListingOwner) { %>
-                            <div class="col-12 col-md-8 offset-md-2 col-lg-6 offset-lg-3 mt-4 mb-4">
-                                <div class="card booking-card shadow-lg border-0 rounded-4 p-3 p-md-4" style="box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important; border: 1px solid rgb(221, 221, 221) !important;">
-                                    <div class="card-body p-0">
-                                        <div class="d-flex justify-content-between align-items-center mb-4">
-                                            <div>
-                                                <span class="fs-4 fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
-                                                <span class="text-muted fw-normal" style="font-size: 1rem;">night</span>
-                                            </div>
-                                        </div>
-
-                                        <form id="bookingForm" action="/bookings/<%= listing._id %>" method="POST" data-listing-id="<%= listing._id %>" data-price-per-night="<%= Number(listing.price) || 0 %>" data-is-authenticated="<%= currUser ? 'true' : 'false' %>">
-                                            <div class="border rounded-4 mb-3" style="border-color: #b0b0b0 !important; overflow: hidden;">
-                                                <div class="d-flex border-bottom" style="border-color: #b0b0b0 !important;">
-                                                    <div class="p-2 px-3 w-50 border-end" style="border-color: #b0b0b0 !important;">
-                                                        <label for="bookingCheckIn" class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Check-In</label>
-                                                        <input id="bookingCheckIn" type="date" name="checkIn" value="<%= bookingDefaults.checkIn %>" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
-                                                    </div>
-                                                    <div class="p-2 px-3 w-50">
-                                                        <label for="bookingCheckOut" class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Checkout</label>
-                                                        <input id="bookingCheckOut" type="date" name="checkOut" value="<%= bookingDefaults.checkOut %>" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem; cursor: pointer;" required>
-                                                    </div>
-                                                </div>
-                                                <div class="p-2 px-3">
-                                                    <label for="bookingGuests" class="form-label fw-bold mb-0 text-dark" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px;">Guests</label>
-                                                    <input id="bookingGuests" type="number" name="guests" min="1" value="<%= bookingDefaults.guests %>" class="form-control border-0 p-0 shadow-none bg-transparent" style="font-size: 0.95rem;" required>
-                                                </div>
-                                            </div>
-
-                                            <!-- Dynamic Price Breakdown -->
-                                            <div id="bookingPriceBreakdown" class="mb-3 d-none">
-                                                <div class="d-flex justify-content-between text-muted small mb-1">
-                                                    <span id="breakdownNightsLabel">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %> &times; 0 nights</span>
-                                                    <span id="breakdownBasePrice">&#8377; 0</span>
-                                                </div>
-                                                <div class="d-flex justify-content-between text-muted small mb-2">
-                                                    <span>GST (18%)</span>
-                                                    <span id="breakdownGst">&#8377; 0</span>
-                                                </div>
-                                                <hr class="my-2">
-                                                <div class="d-flex justify-content-between fw-bold text-dark">
-                                                    <span>Total</span>
-                                                    <span id="breakdownTotal">&#8377; 0</span>
-                                                </div>
-                                            </div>
-
-                                            <button id="bookNowBtn" type="submit" class="btn btn-danger w-100 py-3 fw-bold rounded-3 text-white" style="background: linear-gradient(to right, #E61E4D 0%, #E31C5F 50%, #D70466 100%); border: none; font-size: 1.1rem; transition: transform 0.2s;">
-                                                Book Now
-                                            </button>
-
-                                            <div class="text-center mt-3">
-                                                <% if (!currUser) { %>
-                                                    <p class="text-muted mb-0" style="font-size: 0.88rem;">Login or sign up to complete your booking.</p>
-                                                <% } else { %>
-                                                    <p class="text-muted mb-0" style="font-size: 0.9rem;">You won't be charged yet</p>
-                                                <% } %>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <script>
-                                (() => {
-                                    const form = document.getElementById("bookingForm");
-                                    if (!form) return;
-
-                                    const listingId = form.dataset.listingId;
-                                    const pricePerNight = Number(form.dataset.pricePerNight) || 0;
-                                    const isAuthenticated = form.dataset.isAuthenticated === "true";
-
-                                    const checkInInput = document.getElementById("bookingCheckIn");
-                                    const checkOutInput = document.getElementById("bookingCheckOut");
-                                    const guestsInput = document.getElementById("bookingGuests");
-                                    const breakdownBox = document.getElementById("bookingPriceBreakdown");
-                                    const nightsLabel = document.getElementById("breakdownNightsLabel");
-                                    const baseEl = document.getElementById("breakdownBasePrice");
-                                    const gstEl = document.getElementById("breakdownGst");
-                                    const totalEl = document.getElementById("breakdownTotal");
-
-                                    const STORAGE_KEY = "nestora_pending_booking";
-
-                                    function formatINR(num) {
-                                        return "\u20B9 " + Math.round(num).toLocaleString("en-IN");
-                                    }
-
-                                    function updatePriceBreakdown() {
-                                        const checkInVal = checkInInput.value;
-                                        const checkOutVal = checkOutInput.value;
-                                        if (!checkInVal || !checkOutVal) {
-                                            breakdownBox.classList.add("d-none");
-                                            return;
-                                        }
-                                        const start = new Date(checkInVal);
-                                        const end = new Date(checkOutVal);
-                                        start.setHours(0, 0, 0, 0);
-                                        end.setHours(0, 0, 0, 0);
-                                        const nights = Math.round((end - start) / (1000 * 60 * 60 * 24));
-                                        if (Number.isNaN(nights) || nights <= 0) {
-                                            breakdownBox.classList.add("d-none");
-                                            return;
-                                        }
-                                        const basePrice = nights * pricePerNight;
-                                        const gst = basePrice * 0.18;
-                                        const total = basePrice + gst;
-                                        nightsLabel.textContent = `${formatINR(pricePerNight)} \u00D7 ${nights} ${nights === 1 ? "night" : "nights"}`;
-                                        baseEl.textContent = formatINR(basePrice);
-                                        gstEl.textContent = formatINR(gst);
-                                        totalEl.textContent = formatINR(total);
-                                        breakdownBox.classList.remove("d-none");
-                                    }
-
-                                    // Restore from sessionStorage if URL params didn't already supply values
-                                    if (!checkInInput.value && !checkOutInput.value) {
-                                        try {
-                                            const raw = sessionStorage.getItem(STORAGE_KEY);
-                                            if (raw) {
-                                                const saved = JSON.parse(raw);
-                                                if (saved && saved.listingId === listingId) {
-                                                    if (saved.checkIn) checkInInput.value = saved.checkIn;
-                                                    if (saved.checkOut) checkOutInput.value = saved.checkOut;
-                                                    if (saved.guests) guestsInput.value = saved.guests;
-                                                }
-                                            }
-                                        } catch (_) {}
-                                    }
-
-                                    if (isAuthenticated) {
-                                        try {
-                                            const raw = sessionStorage.getItem(STORAGE_KEY);
-                                            if (raw) {
-                                                const saved = JSON.parse(raw);
-                                                if (saved && saved.listingId === listingId) {
-                                                    sessionStorage.removeItem(STORAGE_KEY);
-                                                }
-                                            }
-                                        } catch (_) {}
-                                    }
-
-                                    checkInInput.addEventListener("change", updatePriceBreakdown);
-                                    checkOutInput.addEventListener("change", updatePriceBreakdown);
-                                    guestsInput.addEventListener("input", updatePriceBreakdown);
-                                    updatePriceBreakdown();
-
-                                    form.addEventListener("submit", (e) => {
-                                        if (isAuthenticated) return;
-                                        e.preventDefault();
-
-                                        const checkIn = checkInInput.value;
-                                        const checkOut = checkOutInput.value;
-                                        const guests = guestsInput.value || "1";
-
-                                        try {
-                                            sessionStorage.setItem(
-                                                STORAGE_KEY,
-                                                JSON.stringify({ listingId, checkIn, checkOut, guests })
-                                            );
-                                        } catch (_) {}
-
-                                        const returnParams = new URLSearchParams();
-                                        if (checkIn) returnParams.set("checkIn", checkIn);
-                                        if (checkOut) returnParams.set("checkOut", checkOut);
-                                        if (guests) returnParams.set("guests", guests);
-                                        const qs = returnParams.toString();
-                                        const redirectTarget = `/listings/${listingId}${qs ? `?${qs}` : ""}`;
-                                        window.location.href = `/login?redirect=${encodeURIComponent(redirectTarget)}`;
-                                    });
-                                })();
-                            </script>
-                            <% } %>
-
-                                <!-- REVIEWS -->
-                                <div class="col-12 col-md-8 offset-md-2 mt-4">
-                                    <hr>
-
-                                    <% if (currUser) { %>
-                                        <h4>Leave a Review</h4>
-
-                                        <form action="/listings/<%= listing._id %>/reviews" method="POST">
-                                            <label class="form-label">Rating</label>
-                                            <fieldset class="starability-slot">
-                                                <% for (let i=1; i <=5; i++) { %>
-                                                    <input type="radio" name="review[rating]" value="<%= i %>"
-                                                        id="rating-<%= i %>">
-                                                    <label for="rating-<%= i %>"></label>
-                                                    <% } %>
-                                            </fieldset>
-
-                                            <label class="form-label mt-3">Comment</label>
-                                            <textarea name="review[comment]" class="form-control" rows="3"
-                                                required></textarea>
-
-                                            <button class="btn btn-outline-dark mt-2">Submit</button>
-                                        </form>
-
-                                        <hr>
-                                        <% } %>
-
-                                            <hr class="my-5">
-                                            <div class="d-flex align-items-center mb-4">
-                                                <i class="fa-solid fa-star fs-4 me-2"></i>
-                                                <h4 class="mb-0 fw-bold">Reviews • <span id="reviewsCount"><%= listing.reviews.length %></span></h4>
-                                            </div>
-
-                                            <div class="row g-4">
-                                                <% listing.reviews.forEach((review)=> { %>
-                                                    <div class="col-12 col-md-6" data-review-card>
-                                                        <div class="card h-100 border-0 rounded-4 p-4 review-card" style="box-shadow: 0 2px 12px rgba(0,0,0,0.06); background-color: #fcfcfc;">
-                                                            <div class="d-flex align-items-center mb-3">
-                                                                <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
-                                                                    <%= review.author.username.charAt(0).toUpperCase() %>
-                                                                </div>
-                                                                <div>
-                                                                    <h6 class="mb-0 fw-bold text-dark"><%= review.author.username %></h6>
-                                                                    <div class="d-flex align-items-center mt-1">
-                                                                        <p class="starability-result mb-0 me-2 shadow-sm" style="transform: scale(0.65); transform-origin: left;" data-rating="<%= review.rating %>"></p>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div class="card-body p-0 mt-2">
-                                                                <p class="card-text text-secondary mb-3" style="font-size: 0.95rem; line-height: 1.5;">
-                                                                    <%= review.comment %>
-                                                                </p>
-                                                                <% if (currUser && review.author._id.equals(currUser._id)) { %>
-                                                                    <button
-                                                                        type="button"
-                                                                        class="btn btn-sm btn-outline-danger px-3 py-1 rounded-pill mt-auto"
-                                                                        style="font-size: 0.8rem; border-width: 1.5px;"
-                                                                        data-delete-review
-                                                                        data-listing-id="<%= listing._id %>"
-                                                                        data-review-id="<%= review._id %>"
-                                                                        data-review-excerpt="<%= (review.comment || '').slice(0, 60) %>"
-                                                                    >
-                                                                        Delete
-                                                                    </button>
-                                                                <% } %>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                <% }) %>
-                                            </div>
-                                </div>
-    </div>
-
-    <%- include("../includes/delete-listing-modal.ejs") %>
-    <%- include("../includes/confirm-modal.ejs") %>
-
-    <!-- Lightbox Modal -->
-    <div id="galleryLightbox" class="nestora-lightbox d-none" role="dialog" aria-modal="true" aria-label="Property photo gallery">
-        <button type="button" class="lightbox-close-btn" id="lightboxCloseBtn" aria-label="Close gallery">&times;</button>
-        <div class="lightbox-counter" id="lightboxCounter">1 / <%= galleryImages.length %></div>
-        <button type="button" class="lightbox-nav-btn lightbox-prev" id="lightboxPrevBtn" aria-label="Previous photo">&#8249;</button>
-        <div class="lightbox-stage">
-            <img id="lightboxImage" src="<%= galleryImages[0].url %>" alt="Property photo">
+              </span>
+            <% } %>
+          </div>
         </div>
-        <button type="button" class="lightbox-nav-btn lightbox-next" id="lightboxNextBtn" aria-label="Next photo">&#8250;</button>
+
+        <div class="listing-show-actions d-flex align-items-center gap-2 flex-shrink-0">
+          <button type="button" class="listing-action-btn" id="shareListingBtn" data-share-title="<%= listing.title %>">
+            <i data-lucide="share"></i>
+            <span>Share</span>
+          </button>
+          <button
+            type="button"
+            class="listing-action-btn <%= (typeof isWishlisted !== 'undefined' && isWishlisted) ? 'is-saved' : '' %>"
+            id="saveListingBtn"
+            data-listing-id="<%= listing._id %>"
+            data-is-authenticated="<%= currUser ? 'true' : 'false' %>"
+            data-is-saved="<%= (typeof isWishlisted !== 'undefined' && isWishlisted) ? 'true' : 'false' %>"
+            aria-pressed="<%= (typeof isWishlisted !== 'undefined' && isWishlisted) ? 'true' : 'false' %>"
+            aria-label="<%= (typeof isWishlisted !== 'undefined' && isWishlisted) ? 'Remove from wishlist' : 'Save to wishlist' %>"
+          >
+            <i data-lucide="heart" class="save-heart-icon"></i>
+            <span id="saveListingBtnText"><%= (typeof isWishlisted !== 'undefined' && isWishlisted) ? 'Saved' : 'Save' %></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gallery -->
+    <section class="listing-gallery-section mb-4 mb-md-5">
+      <div class="nestora-gallery-wrapper position-relative d-none d-md-block">
+        <div class="nestora-gallery-grid gallery-count-<%= galleryImages.length %> listing-gallery-premium">
+          <% galleryImages.forEach((img, idx) => { %>
+            <div class="gallery-tile gallery-tile-<%= idx %>" data-gallery-index="<%= idx %>" role="button" tabindex="0" aria-label="Open photo <%= idx + 1 %> of <%= galleryImages.length %>">
+              <img
+                src="<%= img.url %>"
+                alt="<%= listing.title %> - photo <%= idx + 1 %>"
+                loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
+                onerror="this.src='/images/no-image.png'; this.onerror=null;"
+              >
+              <% if (idx === 0 && galleryImages.length > 1) { %>
+                <div class="gallery-primary-badge">
+                  <i data-lucide="images"></i>
+                  <span><%= galleryImages.length %> photos</span>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+        <button type="button" class="btn btn-light gallery-showall-btn shadow-sm" data-gallery-open="0" aria-label="Show all photos">
+          <i data-lucide="grip" style="width:16px;height:16px;"></i>
+          <span>Show all photos</span>
+        </button>
+      </div>
+
+      <div class="nestora-mobile-carousel-wrap position-relative d-md-none">
+        <div class="nestora-mobile-carousel listing-mobile-carousel" id="mobileGalleryCarousel">
+          <% galleryImages.forEach((img, idx) => { %>
+            <div class="mobile-carousel-slide" data-gallery-index="<%= idx %>" role="button" tabindex="0" aria-label="Open photo <%= idx + 1 %>">
+              <img
+                src="<%= img.url %>"
+                alt="<%= listing.title %> - photo <%= idx + 1 %>"
+                loading="<%= idx === 0 ? 'eager' : 'lazy' %>"
+                onerror="this.src='/images/no-image.png'; this.onerror=null;"
+              >
+            </div>
+          <% }) %>
+        </div>
+        <span class="mobile-gallery-counter" id="mobileGalleryCounter">1 / <%= galleryImages.length %></span>
+        <button type="button" class="mobile-gallery-open-btn" data-gallery-open="0" aria-label="Open photo gallery">
+          <i data-lucide="expand"></i>
+        </button>
+      </div>
+    </section>
+
+    <div class="row g-4 g-xl-5 align-items-start">
+      <!-- Left column -->
+      <div class="col-12 col-lg-7 col-xl-8">
+        <section class="listing-section-block pb-4 mb-4 border-bottom">
+          <div class="d-flex flex-column flex-sm-row align-items-sm-start justify-content-between gap-3">
+            <div>
+              <h2 class="listing-section-title mb-2">Stay hosted by <%= ownerName %></h2>
+              <p class="listing-subtle-meta mb-0">
+                <%= locationLabel || "Beautiful destination stay" %>
+                <% if (listing.category) { %>
+                  <span class="mx-2 text-muted">•</span>
+                  <span class="text-capitalize"><%= listing.category %></span>
+                <% } %>
+              </p>
+            </div>
+            <div class="listing-host-avatar-wrap flex-shrink-0">
+              <% if (ownerAvatar) { %>
+                <img src="<%= ownerAvatar %>" alt="<%= ownerName %>" class="listing-host-avatar">
+              <% } else { %>
+                <div class="listing-host-avatar listing-host-avatar-fallback" aria-hidden="true"><%= ownerInitial %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="listing-highlight-grid mt-4">
+            <div class="listing-highlight-item">
+              <div class="listing-highlight-icon"><i data-lucide="shield-check"></i></div>
+              <div>
+                <div class="listing-highlight-title">Trusted booking on Nestora</div>
+                <div class="listing-highlight-text">Secure account flow and verified platform bookings.</div>
+              </div>
+            </div>
+            <div class="listing-highlight-item">
+              <div class="listing-highlight-icon"><i data-lucide="map-pinned"></i></div>
+              <div>
+                <div class="listing-highlight-title">Great location context</div>
+                <div class="listing-highlight-text">Address, map view, and nearby highlights where available.</div>
+              </div>
+            </div>
+            <div class="listing-highlight-item">
+              <div class="listing-highlight-icon"><i data-lucide="calendar-check-2"></i></div>
+              <div>
+                <div class="listing-highlight-title">Clear reservation details</div>
+                <div class="listing-highlight-text">Transparent nightly pricing and GST-inclusive total before booking.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="listing-section-block pb-4 mb-4 border-bottom">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <% if (ownerAvatar) { %>
+              <img src="<%= ownerAvatar %>" alt="<%= ownerName %>" class="listing-host-avatar listing-host-avatar-sm">
+            <% } else { %>
+              <div class="listing-host-avatar listing-host-avatar-sm listing-host-avatar-fallback" aria-hidden="true"><%= ownerInitial %></div>
+            <% } %>
+            <div>
+              <h3 class="h5 fw-bold mb-1">Hosted by <%= ownerName %></h3>
+              <p class="text-muted mb-0 small">
+                <% if (typeof hostingDuration !== "undefined" && hostingDuration) { %>
+                  <%= hostingDuration %>
+                <% } else { %>
+                  Nestora host
+                <% } %>
+              </p>
+            </div>
+          </div>
+          <div class="listing-host-note">
+            <p class="mb-0 text-secondary">
+              This listing is managed by <strong class="text-dark"><%= ownerName %></strong> on Nestora. Booking, reviews, and account actions are handled through the platform's secure flow.
+            </p>
+          </div>
+        </section>
+
+        <section class="listing-section-block pb-4 mb-4 border-bottom">
+          <h3 class="listing-section-title mb-3">About this space</h3>
+          <div class="listing-description-wrap">
+            <p id="listingDescriptionText" class="listing-description-text mb-0"><%= listing.description %></p>
+            <button type="button" class="listing-inline-link-btn mt-3 d-none" id="toggleDescriptionBtn" aria-expanded="false">
+              <span>Show more</span>
+              <i data-lucide="chevron-down" style="width:16px;height:16px;"></i>
+            </button>
+          </div>
+        </section>
+
+        <% if (safeAmenities.length > 0) { %>
+          <section class="listing-section-block pb-4 mb-4 border-bottom">
+            <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+              <h3 class="listing-section-title mb-0">What this place offers</h3>
+              <% if (safeAmenities.length > 6) { %>
+                <span class="text-muted small"><%= safeAmenities.length %> amenities</span>
+              <% } %>
+            </div>
+            <div class="listing-amenities-grid" id="amenitiesGrid">
+              <% safeAmenities.forEach((amenity, idx) => { %>
+                <div class="listing-amenity-item <%= idx >= 6 ? 'is-collapsible-extra d-none' : '' %>">
+                  <span class="listing-amenity-icon"><i data-lucide="sparkles"></i></span>
+                  <span class="listing-amenity-label"><%= amenity %></span>
+                </div>
+              <% }) %>
+            </div>
+            <% if (safeAmenities.length > 6) { %>
+              <button type="button" class="btn btn-outline-dark rounded-3 mt-3 px-4" id="toggleAmenitiesBtn" aria-expanded="false">
+                Show all amenities
+              </button>
+            <% } %>
+          </section>
+        <% } %>
+
+        <section class="listing-section-block pb-4 mb-4 border-bottom" id="locationSection">
+          <h3 class="listing-section-title mb-2">Where you'll be</h3>
+          <p class="text-muted mb-3"><%= fullAddress %></p>
+
+          <% if (hasCoords) { %>
+            <div class="listing-map-shell">
+              <div id="map" class="listing-map" aria-label="Property location map"></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <span class="listing-map-chip"><i data-lucide="map-pin"></i><span>Map marker shows the listed area</span></span>
+              <% if (listing.country) { %>
+                <span class="listing-map-chip"><i data-lucide="globe-2"></i><span><%= listing.country %></span></span>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="listing-map-placeholder">
+              <i data-lucide="map"></i>
+              <p class="mb-0">Map location is not available for this listing yet.</p>
+            </div>
+          <% } %>
+
+          <% if (listing.nearbyPlaces && listing.nearbyPlaces.length > 0) { %>
+            <div class="mt-4">
+              <h4 class="h6 fw-semibold mb-3">Nearby highlights</h4>
+              <div class="d-flex flex-wrap gap-2">
+                <% listing.nearbyPlaces.forEach((place) => { %>
+                  <span class="listing-nearby-pill">
+                    <i data-lucide="navigation"></i>
+                    <span><%= place %></span>
+                  </span>
+                <% }) %>
+              </div>
+            </div>
+          <% } %>
+        </section>
+
+        <!-- Reviews -->
+        <section class="listing-section-block pb-2" id="reviewsSection">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div>
+              <h3 class="listing-section-title mb-1 d-flex align-items-center gap-2">
+                <% if (ratingValue) { %>
+                  <i data-lucide="star" class="listing-title-star"></i>
+                  <span><%= ratingText %></span>
+                  <span class="text-muted fw-normal">·</span>
+                <% } %>
+                <span><%= reviewsTotal %> <%= reviewsTotal === 1 ? "review" : "reviews" %></span>
+              </h3>
+              <p class="text-muted mb-0 small">
+                <%= ratingValue ? "Real guest feedback from stays booked on Nestora." : "No ratings yet. Be the first to share your experience." %>
+              </p>
+            </div>
+          </div>
+
+          <% if (currUser && !isListingOwner) { %>
+            <div class="listing-review-compose-card mb-4">
+              <h4 class="h6 fw-bold mb-3">Leave a review</h4>
+              <form action="/listings/<%= listing._id %>/reviews" method="POST">
+                <label class="form-label fw-semibold mb-2">Your rating</label>
+                <fieldset class="starability-slot mb-2">
+                  <% for (let i = 1; i <= 5; i++) { %>
+                    <input type="radio" name="review[rating]" value="<%= i %>" id="rating-<%= i %>" <%= i === 5 ? "required" : "" %>>
+                    <label for="rating-<%= i %>" title="<%= i %> star<%= i > 1 ? 's' : '' %>"><%= i %> star</label>
+                  <% } %>
+                </fieldset>
+
+                <label class="form-label fw-semibold mt-2" for="reviewComment">Comment</label>
+                <textarea id="reviewComment" name="review[comment]" class="form-control listing-review-textarea" rows="4" placeholder="Share what you liked about this stay..." required></textarea>
+                <div class="d-flex justify-content-end mt-3">
+                  <button class="btn btn-danger px-4 rounded-3">Post review</button>
+                </div>
+              </form>
+            </div>
+          <% } else if (currUser && isListingOwner) { %>
+            <div class="listing-inline-note mb-4">
+              <i data-lucide="info"></i>
+              <span>You can manage this listing, but reviews are left by guests.</span>
+            </div>
+          <% } %>
+
+          <% if (reviewsTotal === 0) { %>
+            <div class="listing-empty-reviews">
+              <div class="listing-empty-reviews-icon"><i data-lucide="message-square-heart"></i></div>
+              <h4 class="h6 fw-bold mb-1">No reviews yet</h4>
+              <p class="text-muted mb-0">Reviews from guests will appear here after their stay.</p>
+            </div>
+          <% } else { %>
+            <div class="row g-3 g-md-4">
+              <% listing.reviews.forEach((review) => { %>
+                <div class="col-12 col-md-6" data-review-card>
+                  <article class="listing-review-card h-100">
+                    <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                      <div class="d-flex align-items-center gap-3 min-w-0">
+                        <% if (review.author && review.author.avatar) { %>
+                          <img src="<%= review.author.avatar %>" alt="<%= review.author.username %>" class="listing-review-avatar">
+                        <% } else { %>
+                          <div class="listing-review-avatar listing-review-avatar-fallback">
+                            <%= (review.author && review.author.username ? review.author.username.charAt(0).toUpperCase() : "U") %>
+                          </div>
+                        <% } %>
+                        <div class="min-w-0">
+                          <div class="fw-semibold text-dark text-truncate"><%= review.author ? review.author.username : "Nestora user" %></div>
+                          <div class="small text-muted">
+                            <%= review.createdAt ? new Date(review.createdAt).toLocaleDateString("en-IN", { month: "long", year: "numeric" }) : "Recent review" %>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="listing-review-stars" aria-label="Rated <%= review.rating %> out of 5">
+                        <% for (let s = 1; s <= 5; s++) { %>
+                          <i data-lucide="star" class="<%= s <= Number(review.rating || 0) ? 'is-filled' : '' %>"></i>
+                        <% } %>
+                      </div>
+                    </div>
+                    <p class="listing-review-text mb-0"><%= review.comment %></p>
+
+                    <% if (currUser && review.author && review.author._id && review.author._id.equals(currUser._id)) { %>
+                      <div class="mt-3">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                          data-delete-review
+                          data-listing-id="<%= listing._id %>"
+                          data-review-id="<%= review._id %>"
+                          data-review-excerpt="<%= (review.comment || '').slice(0, 60) %>"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    <% } %>
+                  </article>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </section>
+      </div>
+
+      <!-- Right column / booking -->
+      <div class="col-12 col-lg-5 col-xl-4">
+        <div class="listing-booking-sticky">
+          <% if (isListingOwner) { %>
+            <div class="listing-booking-card listing-owner-card">
+              <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                <div>
+                  <p class="text-muted small mb-1">Your listing</p>
+                  <div class="d-flex align-items-baseline gap-1">
+                    <span class="listing-booking-price">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
+                    <span class="text-muted">/ night</span>
+                  </div>
+                </div>
+                <% if (ratingValue) { %>
+                  <div class="listing-booking-rating">
+                    <i data-lucide="star"></i>
+                    <span><%= ratingText %></span>
+                  </div>
+                <% } %>
+              </div>
+
+              <div class="listing-owner-note mb-3">
+                <div class="listing-owner-note-icon"><i data-lucide="shield-alert"></i></div>
+                <div>
+                  <div class="fw-semibold text-dark mb-1">You can’t book your own property</div>
+                  <p class="small text-muted mb-0">This listing belongs to your account. You can still book stays listed by other hosts.</p>
+                </div>
+              </div>
+
+              <div class="d-grid gap-2">
+                <a href="/listings/<%= listing._id %>/edit" class="btn btn-dark rounded-3 py-2 fw-semibold">Edit listing</a>
+                <button
+                  type="button"
+                  class="btn btn-outline-danger rounded-3 py-2 fw-semibold"
+                  data-delete-listing
+                  data-listing-id="<%= listing._id %>"
+                  data-listing-title="<%= listing.title %>"
+                  data-listing-location="<%= listing.address || [listing.location, listing.country].filter(Boolean).join(', ') %>"
+                  data-listing-image="<%= galleryImages[0] ? galleryImages[0].url : '' %>"
+                  data-redirect-after="/listings"
+                >
+                  Delete listing
+                </button>
+              </div>
+            </div>
+          <% } else { %>
+            <div class="listing-booking-card">
+              <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                <div>
+                  <div class="d-flex align-items-baseline gap-1">
+                    <span class="listing-booking-price">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
+                    <span class="text-muted">/ night</span>
+                  </div>
+                  <p class="small text-muted mb-0">Taxes and total shown before you reserve.</p>
+                </div>
+                <div class="listing-booking-rating">
+                  <i data-lucide="star"></i>
+                  <% if (ratingValue) { %>
+                    <span class="fw-semibold text-dark"><%= ratingText %></span>
+                    <span class="text-muted">· <%= reviewsTotal %></span>
+                  <% } else { %>
+                    <span class="text-muted">New</span>
+                  <% } %>
+                </div>
+              </div>
+
+              <form id="bookingForm" action="/bookings/<%= listing._id %>" method="POST" data-listing-id="<%= listing._id %>" data-price-per-night="<%= Number(listing.price) || 0 %>" data-is-authenticated="<%= currUser ? 'true' : 'false' %>">
+                <div class="booking-field-grid mb-3">
+                  <div class="booking-field-cell booking-field-cell-left">
+                    <label for="bookingCheckIn" class="booking-field-label">Check-in</label>
+                    <input id="bookingCheckIn" type="date" name="checkIn" value="<%= bookingDefaults.checkIn %>" class="booking-field-input" required>
+                  </div>
+                  <div class="booking-field-cell">
+                    <label for="bookingCheckOut" class="booking-field-label">Checkout</label>
+                    <input id="bookingCheckOut" type="date" name="checkOut" value="<%= bookingDefaults.checkOut %>" class="booking-field-input" required>
+                  </div>
+                  <div class="booking-field-cell booking-field-cell-guests">
+                    <label for="bookingGuests" class="booking-field-label">Guests</label>
+                    <input id="bookingGuests" type="number" name="guests" min="1" value="<%= bookingDefaults.guests %>" class="booking-field-input" required>
+                  </div>
+                </div>
+
+                <div id="bookingDateError" class="booking-inline-error d-none" role="alert" aria-live="polite"></div>
+
+                <div id="bookingPriceBreakdown" class="booking-breakdown mb-3 d-none">
+                  <div class="booking-breakdown-row">
+                    <span id="breakdownNightsLabel">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %> &times; 0 nights</span>
+                    <span id="breakdownBasePrice">&#8377; 0</span>
+                  </div>
+                  <div class="booking-breakdown-row">
+                    <span>GST (18%)</span>
+                    <span id="breakdownGst">&#8377; 0</span>
+                  </div>
+                  <hr class="my-2">
+                  <div class="booking-breakdown-row booking-breakdown-total">
+                    <span id="breakdownTotalLabel">Total</span>
+                    <span id="breakdownTotal">&#8377; 0</span>
+                  </div>
+                </div>
+
+                <button id="bookNowBtn" type="submit" class="btn booking-reserve-btn w-100 py-3 fw-semibold">
+                  Reserve
+                </button>
+
+                <p class="text-center text-muted small mt-3 mb-0">
+                  <% if (!currUser) { %>
+                    Log in or sign up to complete your booking. Your dates will be saved.
+                  <% } else { %>
+                    You won't be charged yet. Final availability is confirmed on the server.
+                  <% } %>
+                </p>
+              </form>
+            </div>
+          <% } %>
+        </div>
+      </div>
     </div>
+  </div>
+</div>
 
-    <script>
-        (() => {
-            const images = JSON.parse(`<%- JSON.stringify(galleryImages.map(i => i.url)) %>`);
-            const lightbox = document.getElementById("galleryLightbox");
-            const lightboxImg = document.getElementById("lightboxImage");
-            const lightboxCounter = document.getElementById("lightboxCounter");
-            const closeBtn = document.getElementById("lightboxCloseBtn");
-            const prevBtn = document.getElementById("lightboxPrevBtn");
-            const nextBtn = document.getElementById("lightboxNextBtn");
-            const mobileCarousel = document.getElementById("mobileGalleryCarousel");
-            const mobileCounter = document.getElementById("mobileGalleryCounter");
-            let currentIndex = 0;
+<!-- Mobile booking bar (non-owner only) -->
+<% if (!isListingOwner) { %>
+  <div class="mobile-booking-bar d-lg-none">
+    <div class="container d-flex align-items-center justify-content-between gap-3">
+      <div class="min-w-0">
+        <div class="fw-bold text-dark">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %> <span class="fw-normal text-muted small">/ night</span></div>
+        <div class="small text-muted text-truncate">
+          <% if (ratingValue) { %>★ <%= ratingText %> · <%= reviewsTotal %> review<%= reviewsTotal === 1 ? '' : 's' %><% } else { %>Select dates to see total<% } %>
+        </div>
+      </div>
+      <a href="#bookingForm" class="btn booking-reserve-btn px-4 py-2 fw-semibold flex-shrink-0" id="mobileReserveJump">Reserve</a>
+    </div>
+  </div>
+<% } %>
 
-            function showAt(idx) {
-                if (!images.length) return;
-                currentIndex = (idx + images.length) % images.length;
-                lightboxImg.src = images[currentIndex];
-                lightboxCounter.textContent = `${currentIndex + 1} / ${images.length}`;
-            }
+<%- include("../includes/delete-listing-modal.ejs") %>
+<%- include("../includes/confirm-modal.ejs") %>
 
-            function openLightbox(idx) {
-                showAt(idx);
-                lightbox.classList.remove("d-none");
-                document.body.style.overflow = "hidden";
-            }
+<!-- Lightbox Modal -->
+<div id="galleryLightbox" class="nestora-lightbox d-none" role="dialog" aria-modal="true" aria-label="Property photo gallery">
+  <button type="button" class="lightbox-close-btn" id="lightboxCloseBtn" aria-label="Close gallery">&times;</button>
+  <div class="lightbox-counter" id="lightboxCounter">1 / <%= galleryImages.length %></div>
+  <button type="button" class="lightbox-nav-btn lightbox-prev" id="lightboxPrevBtn" aria-label="Previous photo">&#8249;</button>
+  <div class="lightbox-stage">
+    <img id="lightboxImage" src="<%= galleryImages[0].url %>" alt="Property photo">
+  </div>
+  <button type="button" class="lightbox-nav-btn lightbox-next" id="lightboxNextBtn" aria-label="Next photo">&#8250;</button>
+</div>﻿<script>
+  (() => {
+    const images = JSON.parse(`<%- JSON.stringify(galleryImages.map(i => i.url)) %>`);
+    const lightbox = document.getElementById("galleryLightbox");
+    const lightboxImg = document.getElementById("lightboxImage");
+    const lightboxCounter = document.getElementById("lightboxCounter");
+    const closeBtn = document.getElementById("lightboxCloseBtn");
+    const prevBtn = document.getElementById("lightboxPrevBtn");
+    const nextBtn = document.getElementById("lightboxNextBtn");
+    const mobileCarousel = document.getElementById("mobileGalleryCarousel");
+    const mobileCounter = document.getElementById("mobileGalleryCounter");
+    let currentIndex = 0;
+    let lastFocusBeforeLightbox = null;
 
-            function closeLightbox() {
-                lightbox.classList.add("d-none");
-                document.body.style.overflow = "";
-            }
+    function showAt(idx) {
+      if (!images.length) return;
+      currentIndex = (idx + images.length) % images.length;
+      lightboxImg.src = images[currentIndex];
+      lightboxCounter.textContent = `${currentIndex + 1} / ${images.length}`;
+    }
 
-            document.querySelectorAll("[data-gallery-index]").forEach((el) => {
-                el.addEventListener("click", () => {
-                    openLightbox(Number(el.getAttribute("data-gallery-index")) || 0);
-                });
-            });
+    function openLightbox(idx) {
+      if (!lightbox || !images.length) return;
+      lastFocusBeforeLightbox = document.activeElement;
+      showAt(idx);
+      lightbox.classList.remove("d-none");
+      document.body.style.overflow = "hidden";
+      if (closeBtn) closeBtn.focus();
+    }
 
-            document.querySelectorAll("[data-gallery-open]").forEach((el) => {
-                el.addEventListener("click", () => {
-                    openLightbox(Number(el.getAttribute("data-gallery-open")) || 0);
-                });
-            });
+    function closeLightbox() {
+      if (!lightbox) return;
+      lightbox.classList.add("d-none");
+      document.body.style.overflow = "";
+      if (lastFocusBeforeLightbox && typeof lastFocusBeforeLightbox.focus === "function") {
+        lastFocusBeforeLightbox.focus();
+      }
+    }
 
-            if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
-            if (prevBtn) prevBtn.addEventListener("click", () => showAt(currentIndex - 1));
-            if (nextBtn) nextBtn.addEventListener("click", () => showAt(currentIndex + 1));
-            if (lightbox) {
-                lightbox.addEventListener("click", (e) => {
-                    if (e.target === lightbox) closeLightbox();
-                });
-            }
+    document.querySelectorAll("[data-gallery-index]").forEach((el) => {
+      const open = () => openLightbox(Number(el.getAttribute("data-gallery-index")) || 0);
+      el.addEventListener("click", open);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
 
-            document.addEventListener("keydown", (e) => {
-                if (!lightbox || lightbox.classList.contains("d-none")) return;
-                if (e.key === "Escape") closeLightbox();
-                if (e.key === "ArrowLeft") showAt(currentIndex - 1);
-                if (e.key === "ArrowRight") showAt(currentIndex + 1);
-            });
+    document.querySelectorAll("[data-gallery-open]").forEach((el) => {
+      el.addEventListener("click", () => openLightbox(Number(el.getAttribute("data-gallery-open")) || 0));
+    });
 
-            if (mobileCarousel && mobileCounter) {
-                mobileCarousel.addEventListener("scroll", () => {
-                    const width = mobileCarousel.clientWidth || 1;
-                    const idx = Math.round(mobileCarousel.scrollLeft / width);
-                    mobileCounter.textContent = `${Math.min(images.length, idx + 1)} / ${images.length}`;
-                });
-            }
-        })();
-    </script>
+    if (closeBtn) closeBtn.addEventListener("click", closeLightbox);
+    if (prevBtn) prevBtn.addEventListener("click", () => showAt(currentIndex - 1));
+    if (nextBtn) nextBtn.addEventListener("click", () => showAt(currentIndex + 1));
+    if (lightbox) {
+      lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+    }
 
-    <!-- Map -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    document.addEventListener("keydown", (e) => {
+      if (!lightbox || lightbox.classList.contains("d-none")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") showAt(currentIndex - 1);
+      if (e.key === "ArrowRight") showAt(currentIndex + 1);
+    });
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const geometry = JSON.parse(`<%- JSON.stringify(listing.geometry || null) %>`);
-            const mapElement = document.getElementById('map');
+    if (mobileCarousel && mobileCounter) {
+      const updateCounter = () => {
+        const width = mobileCarousel.clientWidth || 1;
+        const idx = Math.round(mobileCarousel.scrollLeft / width);
+        mobileCounter.textContent = `${Math.min(images.length, idx + 1)} / ${images.length}`;
+      };
+      mobileCarousel.addEventListener("scroll", updateCounter, { passive: true });
+      updateCounter();
+    }
 
-            if (!mapElement) {
-                return; // Map element doesn't exist, which is fine if geometry is missing
-            }
+    // Share button
+    const shareBtn = document.getElementById("shareListingBtn");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async () => {
+        const shareData = {
+          title: shareBtn.dataset.shareTitle || document.title,
+          text: `Check out this stay on Nestora: ${shareBtn.dataset.shareTitle || ""}`.trim(),
+          url: window.location.href,
+        };
+        try {
+          if (navigator.share) {
+            await navigator.share(shareData);
+            return;
+          }
+        } catch (_) {
+          // fall through to clipboard
+        }
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          if (window.nestoraToast) window.nestoraToast("Listing link copied to clipboard.", "success");
+        } catch (_) {
+          window.prompt("Copy this listing link:", window.location.href);
+        }
+      });
+    }
 
-            if (geometry && Array.isArray(geometry.coordinates) && geometry.coordinates.length === 2) {
-                const [lng, lat] = geometry.coordinates;
+    // Save (wishlist) button - authenticated, DB-backed
+    const saveBtn = document.getElementById("saveListingBtn");
+    const saveBtnText = document.getElementById("saveListingBtnText");
+    if (saveBtn) {
+      const listingId = saveBtn.dataset.listingId;
+      let isSaved = saveBtn.dataset.isSaved === "true";
+      let isBusy = false;
 
-                // Validate coordinates
-                if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                    console.error('Invalid coordinates:', lat, lng);
-                    mapElement.innerHTML = '<p class="text-center text-muted p-3">Map location unavailable</p>';
-                    return;
-                }
+      const syncSaveUi = (saved) => {
+        isSaved = !!saved;
+        saveBtn.dataset.isSaved = String(isSaved);
+        saveBtn.classList.toggle("is-saved", isSaved);
+        saveBtn.setAttribute("aria-pressed", String(isSaved));
+        saveBtn.setAttribute("aria-label", isSaved ? "Remove from wishlist" : "Save to wishlist");
+        if (saveBtnText) saveBtnText.textContent = isSaved ? "Saved" : "Save";
+        const icon = saveBtn.querySelector(".save-heart-icon");
+        if (icon) icon.setAttribute("fill", isSaved ? "currentColor" : "none");
+      };
 
-                try {
-                    const map = L.map('map').setView([lat, lng], 13);
+      // Apply initial fill after lucide icons have rendered
+      syncSaveUi(isSaved);
 
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                        maxZoom: 19
-                    }).addTo(map);
+      saveBtn.addEventListener("click", async () => {
+        if (isBusy) return;
 
-                    L.marker([lat, lng]).addTo(map).bindPopup(`<b><%= listing.title %></b><br><%= listing.address %>`);
-                } catch (error) {
-                    console.error('Error initializing map:', error);
-                    mapElement.innerHTML = '<p class="text-center text-muted p-3">Error loading map</p>';
-                }
-            }
-        });
-    </script>
+        const isAuthenticated = saveBtn.dataset.isAuthenticated === "true";
+        if (!isAuthenticated) {
+          // Use server gate so flash message + redirect URL are set server-side
+          window.location.href = `/wishlist/${encodeURIComponent(listingId)}`;
+          return;
+        }
+
+        isBusy = true;
+        saveBtn.disabled = true;
+        saveBtn.classList.add("is-loading");
+
+        try {
+          const res = await fetch(`/wishlist/${encodeURIComponent(listingId)}/toggle`, {
+            method: "POST",
+            headers: { "Accept": "application/json" },
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (res.status === 401 && data.redirectUrl) {
+            window.location.href = data.redirectUrl;
+            return;
+          }
+          if (!res.ok || !data.ok) {
+            throw new Error(data.message || "Could not update wishlist. Please try again.");
+          }
+
+          syncSaveUi(Boolean(data.saved));
+          if (window.nestoraToast) window.nestoraToast(data.message || (data.saved ? "Saved to your wishlist." : "Removed from your wishlist."), "success");
+        } catch (err) {
+          if (window.nestoraToast) window.nestoraToast(err.message || "Could not update wishlist. Please try again.", "error");
+        } finally {
+          isBusy = false;
+          saveBtn.disabled = false;
+          saveBtn.classList.remove("is-loading");
+        }
+      });
+    }
+
+    // Description toggle
+    const desc = document.getElementById("listingDescriptionText");
+    const descBtn = document.getElementById("toggleDescriptionBtn");
+    if (desc && descBtn) {
+      const fullText = (desc.textContent || "").trim();
+      const limit = 320;
+      if (fullText.length > limit) {
+        let expanded = false;
+        const collapsed = fullText.slice(0, limit).trimEnd() + "...";
+        const render = () => {
+          desc.textContent = expanded ? fullText : collapsed;
+          descBtn.querySelector("span").textContent = expanded ? "Show less" : "Show more";
+          descBtn.setAttribute("aria-expanded", String(expanded));
+          const icon = descBtn.querySelector("svg");
+          if (icon) icon.style.transform = expanded ? "rotate(180deg)" : "rotate(0deg)";
+        };
+        descBtn.classList.remove("d-none");
+        descBtn.addEventListener("click", () => { expanded = !expanded; render(); });
+        render();
+      }
+    }
+
+    // Amenities toggle
+    const amenitiesBtn = document.getElementById("toggleAmenitiesBtn");
+    if (amenitiesBtn) {
+      amenitiesBtn.addEventListener("click", () => {
+        const extras = document.querySelectorAll(".is-collapsible-extra");
+        const isExpanded = amenitiesBtn.getAttribute("aria-expanded") === "true";
+        extras.forEach((el) => el.classList.toggle("d-none", isExpanded));
+        amenitiesBtn.setAttribute("aria-expanded", String(!isExpanded));
+        amenitiesBtn.textContent = isExpanded ? "Show all amenities" : "Show less";
+      });
+    }
+  })();
+</script>
+﻿<script>
+  (() => {
+    const form = document.getElementById("bookingForm");
+    if (!form) return;
+
+    const listingId = form.dataset.listingId;
+    const pricePerNight = Number(form.dataset.pricePerNight) || 0;
+    const isAuthenticated = form.dataset.isAuthenticated === "true";
+
+    const checkInInput = document.getElementById("bookingCheckIn");
+    const checkOutInput = document.getElementById("bookingCheckOut");
+    const guestsInput = document.getElementById("bookingGuests");
+    const breakdownBox = document.getElementById("bookingPriceBreakdown");
+    const nightsLabel = document.getElementById("breakdownNightsLabel");
+    const baseEl = document.getElementById("breakdownBasePrice");
+    const gstEl = document.getElementById("breakdownGst");
+    const totalEl = document.getElementById("breakdownTotal");
+    const errorEl = document.getElementById("bookingDateError");
+
+    const STORAGE_KEY = "nestora_pending_booking";
+
+    function formatINR(num) {
+      return "\u20B9 " + Math.round(num).toLocaleString("en-IN");
+    }
+
+    function showError(msg) {
+      if (!errorEl) return;
+      errorEl.textContent = msg;
+      errorEl.classList.toggle("d-none", !msg);
+    }
+
+    function clearError() { showError(""); }
+
+    function getNights() {
+      const checkInVal = checkInInput.value;
+      const checkOutVal = checkOutInput.value;
+      if (!checkInVal || !checkOutVal) return 0;
+      const start = new Date(checkInVal);
+      const end = new Date(checkOutVal);
+      start.setHours(0, 0, 0, 0);
+      end.setHours(0, 0, 0, 0);
+      const nights = Math.round((end - start) / (1000 * 60 * 60 * 24));
+      return Number.isNaN(nights) ? 0 : nights;
+    }
+
+    function updatePriceBreakdown() {
+      const nights = getNights();
+      if (nights <= 0) {
+        breakdownBox.classList.add("d-none");
+        return;
+      }
+      const basePrice = nights * pricePerNight;
+      const gst = basePrice * 0.18;
+      const total = basePrice + gst;
+      nightsLabel.textContent = `${formatINR(pricePerNight)} \u00D7 ${nights} ${nights === 1 ? "night" : "nights"}`;
+      baseEl.textContent = formatINR(basePrice);
+      gstEl.textContent = formatINR(gst);
+      totalEl.textContent = formatINR(total);
+      breakdownBox.classList.remove("d-none");
+    }
+
+    // Restore from sessionStorage if URL params didn't already supply values
+    if (!checkInInput.value && !checkOutInput.value) {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && saved.listingId === listingId) {
+            if (saved.checkIn) checkInInput.value = saved.checkIn;
+            if (saved.checkOut) checkOutInput.value = saved.checkOut;
+            if (saved.guests) guestsInput.value = saved.guests;
+          }
+        }
+      } catch (_) {}
+    }
+    // If logged in and URL had saved params, clear the stash
+    if (isAuthenticated && (checkInInput.value || checkOutInput.value)) {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && saved.listingId === listingId) {
+            sessionStorage.removeItem(STORAGE_KEY);
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Min dates
+    const today = new Date();
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2, "0");
+    const d = String(today.getDate()).padStart(2, "0");
+    const todayStr = `${y}-${m}-${d}`;
+    checkInInput.min = todayStr;
+    checkOutInput.min = todayStr;
+
+    function syncCheckoutMin() {
+      if (!checkInInput.value) {
+        checkOutInput.min = todayStr;
+        return;
+      }
+      const minCheckout = new Date(checkInInput.value);
+      minCheckout.setDate(minCheckout.getDate() + 1);
+      const yy = minCheckout.getFullYear();
+      const mm = String(minCheckout.getMonth() + 1).padStart(2, "0");
+      const dd = String(minCheckout.getDate()).padStart(2, "0");
+      const minStr = `${yy}-${mm}-${dd}`;
+      checkOutInput.min = minStr;
+      if (checkOutInput.value && checkOutInput.value < minStr) {
+        checkOutInput.value = minStr;
+      }
+    }
+
+    checkInInput.addEventListener("change", () => { syncCheckoutMin(); clearError(); updatePriceBreakdown(); });
+    checkOutInput.addEventListener("change", () => { clearError(); updatePriceBreakdown(); });
+    guestsInput.addEventListener("input", clearError);
+
+    syncCheckoutMin();
+    updatePriceBreakdown();
+
+    form.addEventListener("submit", (e) => {
+      clearError();
+      const nights = getNights();
+      if (!checkInInput.value || !checkOutInput.value) {
+        e.preventDefault();
+        showError("Please select check-in and check-out dates.");
+        return;
+      }
+      if (nights <= 0) {
+        e.preventDefault();
+        showError("Check-out date must be after check-in date.");
+        return;
+      }
+      if (!guestsInput.value || Number(guestsInput.value) < 1) {
+        e.preventDefault();
+        showError("Please enter at least 1 guest.");
+        return;
+      }
+
+      if (isAuthenticated) return;
+
+      e.preventDefault();
+      const payload = {
+        listingId,
+        checkIn: checkInInput.value,
+        checkOut: checkOutInput.value,
+        guests: guestsInput.value || "1",
+      };
+      try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
+
+      const qs = new URLSearchParams();
+      if (payload.checkIn) qs.set("checkIn", payload.checkIn);
+      if (payload.checkOut) qs.set("checkOut", payload.checkOut);
+      if (payload.guests) qs.set("guests", String(payload.guests));
+      const redirectTarget = `/listings/${listingId}${qs.toString() ? `?${qs.toString()}` : ""}`;
+      window.location.href = `/login?redirect=${encodeURIComponent(redirectTarget)}`;
+    });
+
+    // Mobile reserve jump: focus date input for convenience
+    const mobileJump = document.getElementById("mobileReserveJump");
+    if (mobileJump) {
+      mobileJump.addEventListener("click", () => {
+        setTimeout(() => { if (checkInInput) checkInInput.focus({ preventScroll: true }); }, 250);
+      });
+    }
+  })();
+</script>
+﻿<!-- Map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const geometry = JSON.parse(`<%- JSON.stringify(listing.geometry || null) %>`);
+    const mapElement = document.getElementById("map");
+
+    if (!mapElement) return;
+
+    if (geometry && Array.isArray(geometry.coordinates) && geometry.coordinates.length === 2) {
+      const [lng, lat] = geometry.coordinates;
+
+      if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        console.error("Invalid coordinates:", lat, lng);
+        mapElement.innerHTML = '<p class="text-center text-muted p-3 mb-0">Map location unavailable</p>';
+        return;
+      }
+
+      try {
+        const map = L.map("map", { scrollWheelZoom: false }).setView([lat, lng], 13);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 19,
+        }).addTo(map);
+
+        const marker = L.marker([lat, lng]).addTo(map);
+        marker.bindPopup(`<b><%= listing.title.replace(/</g, "&lt;").replace(/>/g, "&gt;") %></b><br><%= (listing.address || '').replace(/</g, "&lt;").replace(/>/g, "&gt;") %>`);
+
+        // Fix map sizing when rendered in responsive containers
+        setTimeout(() => map.invalidateSize(), 150);
+      } catch (error) {
+        console.error("Error initializing map:", error);
+        mapElement.innerHTML = '<p class="text-center text-muted p-3 mb-0">Error loading map</p>';
+      }
+    } else {
+      mapElement.innerHTML = '<p class="text-center text-muted p-3 mb-0">Map location unavailable</p>';
+    }
+  });
+</script>

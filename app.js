@@ -20,6 +20,7 @@ const listingRouter = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const bookingRoutes = require("./routes/bookings");
 const accountRoutes = require("./routes/account");
+const wishlistRoutes = require("./routes/wishlist");
 const pagesRoutes = require("./routes/pages");
 const userRouter = require("./routes/user.js");
 
@@ -203,6 +204,7 @@ app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewRouter);
 app.use("/bookings", bookingRoutes);
 app.use("/account", accountRoutes);
+app.use("/wishlist", wishlistRoutes);
 app.use("/", pagesRoutes);
 app.use("/", userRouter);
 

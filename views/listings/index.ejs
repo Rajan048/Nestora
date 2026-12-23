@@ -51,13 +51,23 @@
                             , "farms" : "farms" , "arctic" : "arctic" , "beachfront" : "beach" , "beach" : "beach"
                             , "cabins" : "cabins" , "urban stays" : "urban" , "urban" : "urban" , "historic"
                             : "historic" , "lakeside" : "lakeside" }; let categoryValue=map[cat] || "trending" ; %>
+                            <% const isSaved = (typeof wishlistIds !== 'undefined' && wishlistIds && typeof wishlistIds.has === 'function') ? wishlistIds.has(String(listing._id)) : false; %>
                             <div class="card col listing-card" data-category="<%= categoryValue %>">
                                 <div class="img-container">
                                     <% const coverImgUrl = (listing.images && listing.images.length > 0 ? listing.images[0].url : (listing.image && listing.image.url)) || '/images/no-image.png'; %>
                                     <img src="<%= coverImgUrl %>" class="card-img-top" alt="<%= listing.title %>" loading="lazy"
                                         onerror="this.src='/images/no-image.png'; this.onerror=null;">
-                                    <button class="heart-btn" aria-label="Save this listing" onclick="event.preventDefault(); this.classList.toggle('active'); this.querySelector('i').classList.toggle('fa-solid'); this.querySelector('i').classList.toggle('fa-regular'); if(this.classList.contains('active')) { this.style.color = 'var(--brand-color)'; this.style.textShadow = 'none'; } else { this.style.color = 'rgba(0,0,0,0.5)'; this.style.textShadow = '0px 0px 2px rgba(255, 255, 255, 0.8), 0px 0px 4px rgba(255, 255, 255, 0.3)'; }">
-                                        <i class="fa-regular fa-heart"></i>
+                                    <button
+                                      class="heart-btn <%= isSaved ? 'active' : '' %>"
+                                      aria-label="<%= isSaved ? 'Remove from wishlist' : 'Save this listing' %>"
+                                      aria-pressed="<%= isSaved ? 'true' : 'false' %>"
+                                      data-wishlist-toggle
+                                      data-listing-id="<%= listing._id %>"
+                                      data-is-authenticated="<%= currUser ? 'true' : 'false' %>"
+                                      data-is-saved="<%= isSaved ? 'true' : 'false' %>"
+                                      type="button"
+                                    >
+                                        <i class="<%= isSaved ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
                                     </button>
                                 </div>
                                 <div class="card-body">

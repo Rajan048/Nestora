@@ -1,0 +1,122 @@
+﻿<% layout("/layouts/boilerplate") %>
+
+<div class="container my-4 my-md-5">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <p class="listing-show-eyebrow mb-2">Your saved stays</p>
+      <h1 class="fw-bold mb-1" style="font-size: clamp(1.8rem,3vw,2.4rem); letter-spacing:-0.02em;">My Wishlist</h1>
+      <p class="text-muted mb-0">Properties you've saved to revisit later.</p>
+    </div>
+    <a href="/listings" class="btn btn-outline-dark rounded-3 px-4">Explore stays</a>
+  </div>
+
+  <% if (!wishlistCards || wishlistCards.length === 0) { %>
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center" style="background:#fcfcfc;">
+      <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style="width:72px;height:72px;background:#fff1f2;color:#fe424d;">
+        <i data-lucide="heart" style="width:30px;height:30px;"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-2">No saved properties yet</h2>
+      <p class="text-muted mb-4 mx-auto" style="max-width: 480px;">When you find a place you love, tap the heart to save it here and come back anytime.</p>
+      <div>
+        <a href="/listings" class="btn btn-danger rounded-3 px-4 py-2 fw-semibold">Start exploring</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+      <% for (const item of wishlistCards) { const listing = item.listing; %>
+        <% const coverImgUrl = (listing.images && listing.images.length > 0 ? listing.images[0].url : (listing.image && listing.image.url)) || '/images/no-image.png'; %>
+        <% const locationLabel = [listing.location, listing.country].filter(Boolean).join(", "); %>
+        <div class="col" id="wishlist-card-<%= listing._id %>">
+          <div class="card listing-card border-0 h-100 position-relative">
+            <a href="/listings/<%= listing._id %>" class="listing-link d-block">
+              <div class="img-container">
+                <img
+                  src="<%= coverImgUrl %>"
+                  class="card-img-top"
+                  alt="<%= listing.title %>"
+                  loading="lazy"
+                  onerror="this.src='/images/no-image.png'; this.onerror=null;"
+                >
+              </div>
+            </a>
+
+            <button
+              type="button"
+              class="wishlist-remove-btn"
+              data-wishlist-remove
+              data-listing-id="<%= listing._id %>"
+              aria-label="Remove from wishlist"
+              title="Remove from wishlist"
+            >
+              <i data-lucide="x"></i>
+            </button>
+
+            <a href="/listings/<%= listing._id %>" class="listing-link text-decoration-none">
+              <div class="card-body px-0 pt-2">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                  <p class="listing-title fw-bold mb-1 text-truncate"><%= listing.title %></p>
+                  <% if (item.avgRating) { %>
+                    <span class="small text-dark flex-shrink-0 d-inline-flex align-items-center gap-1">
+                      <i class="fa-solid fa-star" style="font-size:0.75rem;"></i>
+                      <%= Number(item.avgRating).toFixed(1) %>
+                    </span>
+                  <% } %>
+                </div>
+                <p class="text-muted small mb-1 text-truncate"><%= locationLabel || 'Location available on listing' %></p>
+                <p class="listing-price text-dark mb-0">
+                  <span class="fw-bold">&#8377; <%= Number(listing.price).toLocaleString("en-IN") %></span>
+                  <span class="text-muted">/ night</span>
+                </p>
+              </div>
+            </a>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+  (() => {
+    const buttons = document.querySelectorAll('[data-wishlist-remove]');
+    if (!buttons.length) return;
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (btn.disabled) return;
+
+        const listingId = btn.dataset.listingId;
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+
+        try {
+          const res = await fetch(`/wishlist/${encodeURIComponent(listingId)}`, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json' }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            throw new Error(data.message || 'Could not remove from wishlist.');
+          }
+
+          const card = document.getElementById(`wishlist-card-${listingId}`);
+          if (card) card.remove();
+
+          // If last card removed, reload to show empty state
+          if (!document.querySelector('[data-wishlist-remove]')) {
+            window.location.reload();
+            return;
+          }
+
+          if (window.nestoraToast) window.nestoraToast(data.message || 'Removed from your wishlist.', 'success');
+        } catch (err) {
+          if (window.nestoraToast) window.nestoraToast(err.message || 'Something went wrong. Please try again.', 'error');
+          btn.disabled = false;
+          btn.classList.remove('is-loading');
+        }
+      });
+    });
+  })();
+</script>

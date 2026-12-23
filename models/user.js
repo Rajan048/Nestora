@@ -38,6 +38,10 @@ const userSchema = new Schema({
         type: String,
         default: "",
     },
+    avatarFilename: {
+        type: String,
+        default: "",
+    },
     phone: {
         type: String,
         default: "",
@@ -49,7 +53,13 @@ const userSchema = new Schema({
     isAdmin: {
         type: Boolean,
         default: false
-    }
+    },
+    wishlist: [
+        {
+            type: Schema.Types.ObjectId,
+            ref: "Listing",
+        }
+    ],
     
 });
 

@@ -51,12 +51,28 @@
     }
   }
 
-  function closeModal() {
-    if (isSubmitting || !modal) return;
+  let lastFocusedEl = null;
+
+  function getFocusableElements() {
+    if (!modal) return [];
+    return Array.from(
+      modal.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null || modal === el);
+  }
+
+  function closeModal(force = false) {
+    if ((!force && isSubmitting) || !modal) return;
     modal.classList.remove("is-open");
     setTimeout(() => modal.classList.add("d-none"), 180);
     document.body.style.overflow = "";
     currentHandler = null;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      setTimeout(() => {
+        try { lastFocusedEl.focus(); } catch (_) {}
+      }, 0);
+    }
   }
 
   function openConfirmModal(options = {}) {
@@ -101,9 +117,14 @@
       }
     }
 
+    lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setLoading(false);
     modal.classList.remove("d-none");
-    requestAnimationFrame(() => modal.classList.add("is-open"));
+    requestAnimationFrame(() => {
+      modal.classList.add("is-open");
+      const focusTarget = cancelBtn || actionBtn || modal.querySelector(".nestora-modal-dialog");
+      if (focusTarget && typeof focusTarget.focus === "function") focusTarget.focus();
+    });
     document.body.style.overflow = "hidden";
     if (window.lucide) {
       lucide.createIcons();
@@ -111,15 +132,37 @@
   }
 
   if (modal) {
-    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", () => closeModal(false));
     modal.addEventListener("click", (e) => {
       if (e.target === modal && !isSubmitting) {
-        closeModal();
+        closeModal(false);
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modal.classList.contains("d-none") && !isSubmitting) {
-        closeModal();
+      if (modal.classList.contains("d-none")) return;
+      if (e.key === "Escape" && !isSubmitting) {
+        e.preventDefault();
+        closeModal(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = getFocusableElements();
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !modal.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
     if (actionBtn) {
@@ -127,9 +170,19 @@
         if (isSubmitting || !currentHandler) return;
         setLoading(true);
         try {
-          await currentHandler({ close: () => { setLoading(false); closeModal(); }, showToast });
+          await currentHandler({
+            close: (opts = {}) => {
+              const force = !!opts.force;
+              setLoading(false);
+              closeModal(force);
+            },
+            showToast,
+          });
+          // If handler resolved without closing, unlock the modal.
+          if (isSubmitting) setLoading(false);
         } catch (err) {
           setLoading(false);
+          // Keep modal open so user can retry/cancel; show toast for clarity.
           showToast(err?.message || "Action failed. Please try again.", "error");
         }
       });

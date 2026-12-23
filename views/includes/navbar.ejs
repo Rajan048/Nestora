@@ -66,9 +66,11 @@
                         aria-controls="profileDropdownMenu"
                     >
                         <% if (navUser && navUser.avatar) { %>
-                            <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-trigger-avatar">
+                            <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-trigger-avatar" id="navbarAvatarImg" data-avatar-img="navbar">
+                            <i data-lucide="circle-user" class="profile-trigger-icon d-none" id="navbarAvatarIcon" data-avatar-icon="navbar"></i>
                         <% } else { %>
-                            <i data-lucide="circle-user" class="profile-trigger-icon"></i>
+                            <img src="" alt="<%= navUser ? navUser.username : 'Account' %>" class="profile-trigger-avatar d-none" id="navbarAvatarImg" data-avatar-img="navbar">
+                            <i data-lucide="circle-user" class="profile-trigger-icon" id="navbarAvatarIcon" data-avatar-icon="navbar"></i>
                         <% } %>
                         <span class="profile-trigger-label d-none d-lg-inline">
                             <%= navUser ? navUser.username : 'Account' %>
@@ -87,9 +89,13 @@
                             <div class="profile-dropdown-header">
                                 <div class="d-flex align-items-center gap-2">
                                     <% if (navUser.avatar) { %>
-                                        <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-dropdown-avatar">
+                                        <img src="<%= navUser.avatar %>" alt="<%= navUser.username %>" class="profile-dropdown-avatar" id="dropdownAvatarImg" data-avatar-img="dropdown">
+                                        <div class="profile-dropdown-avatar-fallback d-none" id="dropdownAvatarFallback" data-avatar-fallback="dropdown">
+                                            <%= (navUser.username || 'U').charAt(0).toUpperCase() %>
+                                        </div>
                                     <% } else { %>
-                                        <div class="profile-dropdown-avatar-fallback">
+                                        <img src="" alt="<%= navUser.username %>" class="profile-dropdown-avatar d-none" id="dropdownAvatarImg" data-avatar-img="dropdown">
+                                        <div class="profile-dropdown-avatar-fallback" id="dropdownAvatarFallback" data-avatar-fallback="dropdown">
                                             <%= (navUser.username || 'U').charAt(0).toUpperCase() %>
                                         </div>
                                     <% } %>
@@ -163,6 +169,10 @@
                                     <a href="/bookings/my-bookings" class="profile-dropdown-item" role="menuitem">
                                         <i data-lucide="calendar-check"></i>
                                         <span>My Bookings</span>
+                                    </a>
+                                    <a href="/wishlist" class="profile-dropdown-item" role="menuitem">
+                                        <i data-lucide="heart"></i>
+                                        <span>My Wishlist</span>
                                     </a>
                                     <a href="/account/my-reviews" class="profile-dropdown-item" role="menuitem">
                                         <i data-lucide="star"></i>

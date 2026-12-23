@@ -8,13 +8,14 @@ cloudinary.config({
 });
 
 const CLOUDINARY_FOLDER = "nestora_DEV";
+const PROFILE_AVATAR_FOLDER = "nestora/profiles";
 const UPLOAD_TIMEOUT_MS = 60000;
 
-function uploadBufferToCloudinary(file) {
+function uploadBufferToCloudinary(file, options = {}) {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
-        folder: CLOUDINARY_FOLDER,
+        folder: options.folder || CLOUDINARY_FOLDER,
         resource_type: "image",
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
         timeout: UPLOAD_TIMEOUT_MS,
@@ -82,6 +83,7 @@ async function cleanupUploadedImages(images) {
 
 module.exports = {
   cloudinary,
+  PROFILE_AVATAR_FOLDER,
   uploadBufferToCloudinary,
   uploadFilesParallel,
   destroyCloudinaryByFilename,

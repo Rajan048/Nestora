@@ -1,4 +1,5 @@
 const Listing = require("../models/listing");
+const User = require("../models/user");
 const {
   uploadFilesParallel,
   destroyCloudinaryByFilename,
@@ -54,7 +55,17 @@ module.exports.index = async (req, res) => {
     allListings = await Listing.find({});
   }
 
-  res.render("listings/index.ejs", { allListings, searchQuery: search || "" });
+  let wishlistIds = new Set();
+  if (req.user && req.user._id) {
+    const wishlistUser = await User.findById(req.user._id).select("wishlist");
+    wishlistIds = new Set((wishlistUser?.wishlist || []).map((id) => id.toString()));
+  }
+
+  res.render("listings/index.ejs", {
+    allListings,
+    searchQuery: search || "",
+    wishlistIds,
+  });
 };
 
 // RENDER FORM
@@ -95,11 +106,33 @@ module.exports.showListing = async (req, res) => {
         : 1,
   };
 
+  const reviewCount = Array.isArray(listing.reviews) ? listing.reviews.length : 0;
+  const avgRating =
+    reviewCount > 0
+      ? listing.reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviewCount
+      : null;
+
+  // Only use real amenities if they exist on the listing document.
+  const amenities = Array.isArray(listing.amenities)
+    ? listing.amenities.filter(Boolean)
+    : typeof listing.amenities === "string" && listing.amenities.trim()
+      ? listing.amenities.split(",").map((a) => a.trim()).filter(Boolean)
+      : [];
+
+  let isWishlisted = false;
+  if (req.user && req.user._id) {
+    isWishlisted = await User.exists({ _id: req.user._id, wishlist: listing._id });
+  }
+
   res.render("listings/show.ejs", {
     listing,
     hostingStartDate,
     hostingDuration,
     pendingBooking,
+    reviewCount,
+    avgRating,
+    amenities,
+    isWishlisted: Boolean(isWishlisted),
   });
 };
 

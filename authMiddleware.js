@@ -11,6 +11,24 @@ module.exports.isLoggedIn = (req, res, next) => {
             req.headers.accept?.includes("application/json") ||
             req.is("application/json");
         if (wantsJson) {
+            const isWishlist = req.baseUrl === "/wishlist";
+            const listingId = req.params && req.params.listingId;
+            const safeListingRedirect =
+                isWishlist && listingId && /^[a-fA-F0-9]{24}$/.test(String(listingId))
+                    ? `/listings/${listingId}`
+                    : null;
+
+            if (isWishlist) {
+                const redirectTarget = safeListingRedirect || "/wishlist";
+                req.session.redirectUrl = redirectTarget;
+                req.flash("error", "Please log in to add this property to your wishlist.");
+                return res.status(401).json({
+                    ok: false,
+                    redirectUrl: `/login?redirect=${encodeURIComponent(redirectTarget)}`,
+                    message: "Please log in to add this property to your wishlist.",
+                });
+            }
+
             return res.status(401).json({
                 ok: false,
                 message: "You must be logged in to perform this action.",
@@ -26,7 +44,15 @@ module.exports.isLoggedIn = (req, res, next) => {
             req.flash("error", "Login or sign up to complete your booking.");
         } else {
             req.session.redirectUrl = req.originalUrl;
-            req.flash("error", "you must be logged in to create listing!");
+            if (req.baseUrl === "/wishlist") {
+                if (req.method === "GET" && (req.originalUrl === "/wishlist" || req.originalUrl.startsWith("/wishlist?"))) {
+                    req.flash("error", "Please log in to view your wishlist.");
+                } else {
+                    req.flash("error", "Please log in to add this property to your wishlist.");
+                }
+            } else {
+                req.flash("error", "You must be logged in to perform this action.");
+            }
         }
         return res.redirect("/login");
     }
