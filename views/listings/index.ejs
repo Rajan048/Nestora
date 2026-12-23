@@ -6,7 +6,8 @@
     <div class="filters-bar">
         <div class="filters-container">
             <div id="filters" role="tablist" aria-label="Listing categories">
-                <% const filterIcons=[ {cat: "trending" , icon: "fa-fire" , label: "Trending" }, {cat: "rooms" ,
+                <% const filterIcons=[ {cat: "all" , icon: "fa-border-all" , label: "All stays" }, {cat: "trending" ,
+                    icon: "fa-fire" , label: "Trending" }, {cat: "rooms" ,
                     icon: "fa-bed" , label: "Rooms" }, {cat: "cities" , icon: "fa-mountain-city" , label: "Iconic cities" },
                     {cat: "mountains" , icon: "fa-mountain" , label: "Mountains" }, {cat: "castles" ,
                     icon: "fa-fort-awesome" , label: "Castles" }, {cat: "pools" , icon: "fa-person-swimming" ,
@@ -16,8 +17,10 @@
                     label: "Cabins" }, {cat: "urban" , icon: "fa-city" , label: "Urban Stays" }, {cat: "historic" ,
                     icon: "fa-chess-rook" , label: "Historic" }, {cat: "lakeside" , icon: "fa-water" , label: "Lakeside" }
                     ]; %>
+                    <% const activeCat = typeof selectedCategory !== 'undefined' ? selectedCategory : 'all'; %>
                     <% for(let f of filterIcons) { %>
-                        <button type="button" class="filter" data-category="<%= f.cat %>" aria-pressed="false">
+                        <% const isActive = (activeCat === f.cat) || (f.cat === 'all' && (!activeCat || activeCat === 'all')); %>
+                        <button type="button" class="filter <%= isActive ? 'is-active' : '' %>" data-category="<%= f.cat %>" aria-pressed="<%= isActive ? 'true' : 'false' %>">
                             <i class="fa-solid <%= f.icon %>" aria-hidden="true"></i>
                             <span><%= f.label %></span>
                         </button>
@@ -100,5 +103,24 @@
                     </a>
                     <% } %>
             </div>
+
+            <% if (allListings.length === 0) { %>
+                <div class="text-center py-5 my-5" id="serverEmptyState">
+                    <div class="bookings-empty-icon mx-auto mb-3" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background-color: #f8f9fa; border-radius: 50%; font-size: 1.5rem; color: #dc3545;">
+                        <i class="fa-solid fa-house-chimney-crack"></i>
+                    </div>
+                    <h3 class="fw-bold mb-2">No properties found</h3>
+                    <p class="text-muted mx-auto mb-4" style="max-width: 420px;">
+                        <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+                            No properties match your search "<%= searchQuery %>". Try searching for a different destination or keyword.
+                        <% } else { %>
+                            No properties are currently available in this category. Try selecting another category or view all stays.
+                        <% } %>
+                    </p>
+                    <a href="/listings" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">
+                        View All Stays
+                    </a>
+                </div>
+            <% } %>
 
             <script src="/js/listings_index.js"></script>

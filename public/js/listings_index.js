@@ -8,7 +8,6 @@ if (taxSwitch) {
         });
     });
 
-    // Make the entire control clickable without duplicating the change handler
     const taxToggle = taxSwitch.closest(".tax-toggle");
     if (taxToggle) {
         taxToggle.addEventListener("click", (e) => {
@@ -19,38 +18,39 @@ if (taxSwitch) {
     }
 }
 
-// FILTER CLICK
+// FILTER CLICK & CATEGORY MANAGEMENT
 const filters = document.querySelectorAll(".filter");
+const listingsContainer = document.querySelector(".row.row-cols-lg-3");
 
-// Function to apply filter
-function applyFilter(selectedFilter) {
-    const category = selectedFilter.dataset.category.toLowerCase();
+function applyFilter(category, updateUrl = true) {
+    const normalizedCategory = (category || "all").toLowerCase().trim();
 
-    // Remove active state from all filters
+    // Update active states on filter buttons
     filters.forEach(f => {
-        f.classList.remove("is-active");
-        f.setAttribute("aria-pressed", "false");
+        const fCat = (f.dataset.category || "").toLowerCase().trim();
+        if (fCat === normalizedCategory) {
+            f.classList.add("is-active");
+            f.setAttribute("aria-pressed", "true");
+        } else {
+            f.classList.remove("is-active");
+            f.setAttribute("aria-pressed", "false");
+        }
     });
 
-    // Add active state to selected filter
-    selectedFilter.classList.add("is-active");
-    selectedFilter.setAttribute("aria-pressed", "true");
-
-    // Get all cards
+    // Filter cards
     const cards = document.querySelectorAll(".listing-card");
     let visibleCount = 0;
 
-    // Filter cards
     cards.forEach(card => {
-        const cardCategory = (card.dataset.category || "trending").toLowerCase();
+        const cardCategory = (card.dataset.category || "trending").toLowerCase().trim();
         const cardLink = card.closest('.listing-link');
 
-        if (category === "trending") {
+        if (normalizedCategory === "all" || normalizedCategory === "all stays" || normalizedCategory === "") {
             if (cardLink) cardLink.style.display = "";
             card.style.display = "";
             visibleCount++;
         } else {
-            if (category === cardCategory) {
+            if (normalizedCategory === cardCategory) {
                 if (cardLink) cardLink.style.display = "";
                 card.style.display = "";
                 visibleCount++;
@@ -61,30 +61,67 @@ function applyFilter(selectedFilter) {
         }
     });
 
-    console.log(`Filter "${category}" applied: ${visibleCount} listings visible`);
+    // Handle empty state banner if no listings visible
+    let emptyStateEl = document.getElementById("categoryEmptyState");
+    if (visibleCount === 0) {
+        if (!emptyStateEl && listingsContainer) {
+            emptyStateEl = document.createElement("div");
+            emptyStateEl.id = "categoryEmptyState";
+            emptyStateEl.className = "text-center py-5 my-5 w-100";
+            emptyStateEl.innerHTML = `
+                <div class="bookings-empty-icon mx-auto mb-3" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background-color: #f8f9fa; border-radius: 50%; font-size: 1.5rem; color: #dc3545;">
+                    <i class="fa-solid fa-house-chimney-crack"></i>
+                </div>
+                <h3 class="fw-bold mb-2">No properties found</h3>
+                <p class="text-muted mx-auto mb-4" style="max-width: 420px;">
+                    No properties are currently available in this category. Try selecting another category or view all stays.
+                </p>
+                <a href="/listings" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">
+                    View All Stays
+                </a>
+            `;
+            listingsContainer.after(emptyStateEl);
+        } else if (emptyStateEl) {
+            emptyStateEl.style.display = "";
+        }
+    } else {
+        if (emptyStateEl) {
+            emptyStateEl.style.display = "none";
+        }
+    }
+
+    if (updateUrl) {
+        const url = new URL(window.location.href);
+        if (normalizedCategory === "all" || normalizedCategory === "all stays" || normalizedCategory === "") {
+            url.searchParams.delete("category");
+        } else {
+            url.searchParams.set("category", normalizedCategory);
+        }
+        window.history.pushState({ category: normalizedCategory }, "", url);
+    }
+
+    console.log(`Filter "${normalizedCategory}" applied: ${visibleCount} listings visible`);
 }
 
-// Initialization
+// Initialization on DOM load
 window.addEventListener("DOMContentLoaded", () => {
-    // Ensure all cards are visible initially
-    const cards = document.querySelectorAll(".listing-card");
-    cards.forEach(card => {
-        const cardLink = card.closest('.listing-link');
-        if (cardLink) cardLink.style.display = "";
-        card.style.display = "";
-    });
+    const params = new URLSearchParams(window.location.search);
+    const initialCategory = params.get("category") || "all";
+    applyFilter(initialCategory, false);
+});
 
-    // Apply trending filter by default
-    const trendingFilter = document.querySelector('.filter[data-category="trending"]');
-    if (trendingFilter) {
-        applyFilter(trendingFilter);
-    }
+// Handle browser back/forward buttons
+window.addEventListener("popstate", () => {
+    const params = new URLSearchParams(window.location.search);
+    const category = params.get("category") || "all";
+    applyFilter(category, false);
 });
 
 // Add click event to all filters
 filters.forEach(filter => {
     filter.addEventListener("click", () => {
-        applyFilter(filter);
+        const cat = filter.dataset.category;
+        applyFilter(cat, true);
     });
 });
 
@@ -117,7 +154,6 @@ filters.forEach(filter => {
       const listingId = btn.dataset.listingId;
       const isAuthenticated = btn.dataset.isAuthenticated === 'true';
       if (!isAuthenticated) {
-        // Server gate sets flash + redirectUrl session, then redirects to login
         window.location.href = `/wishlist/${listingId}`;
         return;
       }
@@ -150,4 +186,3 @@ filters.forEach(filter => {
     });
   });
 })();
-

@@ -37,23 +37,44 @@ function formatUploadError(err) {
   return "Something went wrong while uploading images. Please try again.";
 }
 
+const ALLOWED_CATEGORIES = new Set([
+  "trending",
+  "rooms",
+  "cities",
+  "mountains",
+  "castles",
+  "pools",
+  "camping",
+  "farms",
+  "arctic",
+  "beach",
+  "cabins",
+  "urban",
+  "historic",
+  "lakeside"
+]);
+
 // INDEX ROUTE
 module.exports.index = async (req, res) => {
-  const { search } = req.query;
-  let allListings;
+  const { search, category } = req.query;
+  let query = {};
 
-  if (search) {
-    allListings = await Listing.find({
-      $or: [
-        { title: { $regex: search, $options: "i" } },
-        { address: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
-        { nearbyPlaces: { $regex: search, $options: "i" } }
-      ]
-    }).populate("reviews");
-  } else {
-    allListings = await Listing.find({}).populate("reviews");
+  if (search && search.trim()) {
+    const searchRegex = new RegExp(search.trim(), "i");
+    query.$or = [
+      { title: searchRegex },
+      { address: searchRegex },
+      { description: searchRegex },
+      { nearbyPlaces: searchRegex }
+    ];
   }
+
+  const normalizedCategory = typeof category === "string" ? category.toLowerCase().trim() : "";
+  if (normalizedCategory && normalizedCategory !== "all" && normalizedCategory !== "all stays" && ALLOWED_CATEGORIES.has(normalizedCategory)) {
+    query.category = normalizedCategory;
+  }
+
+  const allListings = await Listing.find(query).populate("reviews");
 
   let wishlistIds = new Set();
   if (req.user && req.user._id) {
@@ -64,6 +85,7 @@ module.exports.index = async (req, res) => {
   res.render("listings/index.ejs", {
     allListings,
     searchQuery: search || "",
+    selectedCategory: normalizedCategory || "all",
     wishlistIds,
   });
 };
