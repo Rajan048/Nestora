@@ -1,74 +1,199 @@
 <% layout("/layouts/boilerplate") %>
 
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-12">
-            <h2 class="mb-4">🏠 Host Panel - Bookings for My Listings</h2>
-            
-            <% if (bookings.length === 0) { %>
-                <div class="alert alert-info">
-                    <p>You don't have any bookings for your listings yet.</p>
-                    <a href="/listings/new" class="btn btn-primary">Create a Listing</a>
-                </div>
-            <% } else { %>
-                <div class="table-responsive">
-                    <table class="table table-striped table-hover">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>Booking ID</th>
-                                <th>Guest</th>
-                                <th>My Listing</th>
-                                <th>Check In</th>
-                                <th>Check Out</th>
-                                <th>Guests</th>
-                                <th>Base Price</th>
-                                <th>GST (18%)</th>
-                                <th>Total Price</th>
-                                <th>Booking Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <% for (let booking of bookings) { %>
-                                <tr>
-                                    <td><small><%= booking._id.toString().substring(0, 8) %>...</small></td>
-                                    <td>
-                                        <strong>@<%= booking.user.username %></strong><br>
-                                        <small class="text-muted"><%= booking.user.email %></small>
-                                    </td>
-                                    <td>
-                                        <% if (booking.listing) { %>
-                                            <strong><%= booking.listing.title %></strong><br>
-                                            <small class="text-muted"><%= booking.listing.address || 'Location not available' %></small>
-                                        <% } else { %>
-                                            <strong class="text-danger">Listing Deleted</strong><br>
-                                            <small class="text-muted">This listing no longer exists</small>
-                                        <% } %>
-                                    </td>
-                                    <td><%= new Date(booking.checkIn).toLocaleDateString() %></td>
-                                    <td><%= new Date(booking.checkOut).toLocaleDateString() %></td>
-                                    <td><%= booking.guests %></td>
-                                    <td>&#8377; <%= Number(booking.totalPrice).toLocaleString("en-IN") %></td>
-                                    <td>&#8377; <%= Number(booking.gstAmount || booking.totalPrice * 0.18).toLocaleString("en-IN") %></td>
-                                    <td><strong>&#8377; <%= Number(booking.totalPriceWithGST || booking.totalPrice * 1.18).toLocaleString("en-IN") %></strong></td>
-                                    <td><small><%= new Date(booking.createdAt).toLocaleDateString() %></small></td>
-                                </tr>
-                            <% } %>
-                        </tbody>
-                    </table>
-                </div>
-                
-                <div class="mt-3">
-                    <p class="text-muted">
-                        <strong>Total Bookings:</strong> <%= bookings.length %> | 
-                        <strong>Total Revenue (with GST):</strong> &#8377; <%= bookings.reduce((sum, b) => sum + (b.totalPriceWithGST || b.totalPrice * 1.18), 0).toLocaleString("en-IN") %>
-                    </p>
-                </div>
-            <% } %>
-            
-            <div class="mt-4">
-                <a href="/listings" class="btn btn-secondary">Back to Listings</a>
-            </div>
-        </div>
-    </div>
-</div>
+<%
+  const formatCurrency = (val) => {
+    const num = Number(val || 0);
+    const hasDecimals = Math.abs(num % 1) > 0.004;
+    return num.toLocaleString("en-IN", {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: hasDecimals ? 2 : 0,
+    });
+  };
 
+  const formatDate = (dateValue) => {
+    const d = new Date(dateValue);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  };
+
+  const getBookingStatus = (booking) => {
+    const raw = (booking.status || "").toLowerCase();
+    if (raw === "cancelled") return "Cancelled";
+    if (raw === "pending") return "Pending";
+    const checkOut = new Date(booking.checkOut);
+    checkOut.setHours(0, 0, 0, 0);
+    if (raw === "completed" || checkOut < todayMidnight) return "Completed";
+    return "Confirmed";
+  };
+
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
+
+  const totalBookings = bookings.length;
+  const activeBookings = bookings.filter((b) => getBookingStatus(b) !== "Cancelled");
+  const totalRevenue = activeBookings.reduce(
+    (sum, b) => sum + Number(b.totalPriceWithGST != null ? b.totalPriceWithGST : Number(b.totalPrice || 0) * 1.18),
+    0
+  );
+  const upcomingCheckIns = activeBookings.filter((b) => {
+    const ci = new Date(b.checkIn);
+    ci.setHours(0, 0, 0, 0);
+    return ci >= todayMidnight;
+  }).length;
+%>
+
+<div class="bookings-page host-bookings-page container my-4 my-md-5">
+  <!-- Page Header -->
+  <div class="bookings-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="bookings-header-icon">
+        <i data-lucide="calendar-check-2"></i>
+      </div>
+      <div>
+        <h1 class="bookings-title mb-1">Bookings for My Listings</h1>
+        <p class="bookings-subtitle mb-0">Track guest reservations and monitor your property revenue.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistic Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-sm-4">
+      <div class="booking-summary-card">
+        <div class="summary-icon summary-icon-dark">
+          <i data-lucide="calendar-days"></i>
+        </div>
+        <div>
+          <div class="summary-label">Total Bookings</div>
+          <div class="summary-value" id="hostTotalBookings"><%= totalBookings %></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-4">
+      <div class="booking-summary-card">
+        <div class="summary-icon summary-icon-success">
+          <i data-lucide="indian-rupee"></i>
+        </div>
+        <div>
+          <div class="summary-label">Total Revenue</div>
+          <div class="summary-value" id="hostTotalRevenue">&#8377;<%= formatCurrency(totalRevenue) %></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-4">
+      <div class="booking-summary-card">
+        <div class="summary-icon summary-icon-brand">
+          <i data-lucide="calendar-clock"></i>
+        </div>
+        <div>
+          <div class="summary-label">Upcoming Check-ins</div>
+          <div class="summary-value" id="hostUpcomingCheckIns"><%= upcomingCheckIns %></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% if (bookings.length === 0) { %>
+    <!-- Empty State -->
+    <div class="bookings-empty-card text-center">
+      <div class="bookings-empty-icon mx-auto mb-3">
+        <i data-lucide="calendar-x-2"></i>
+      </div>
+      <h3 class="fw-bold mb-2">No bookings yet</h3>
+      <p class="text-muted mx-auto mb-4" style="max-width: 420px;">
+        Guest reservations for your properties will appear here as soon as they book a stay.
+      </p>
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a href="/account/my-listings" class="btn btn-danger rounded-pill px-4 py-2 fw-semibold">
+          <i data-lucide="house" class="me-1" style="width: 16px; height: 16px;"></i>
+          Manage Listings
+        </a>
+        <a href="/listings/new" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-semibold">
+          <i data-lucide="plus" class="me-1" style="width: 16px; height: 16px;"></i>
+          Create a Listing
+        </a>
+      </div>
+    </div>
+  <% } else { %>
+    <!-- Bookings Table / Mobile Cards -->
+    <div class="host-bookings-table-wrap">
+      <table class="table host-bookings-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Booking ID</th>
+            <th scope="col">Guest</th>
+            <th scope="col">Property</th>
+            <th scope="col">Check-in</th>
+            <th scope="col">Check-out</th>
+            <th scope="col">Guests</th>
+            <th scope="col" class="text-end">Base Price</th>
+            <th scope="col" class="text-end">GST (18%)</th>
+            <th scope="col" class="text-end">Total Amount</th>
+            <th scope="col">Booking Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for (let booking of bookings) { %>
+            <%
+              const bookingId = booking._id.toString();
+              const shortId = bookingId.slice(-8).toUpperCase();
+              const status = getBookingStatus(booking);
+              const statusClass = status === "Cancelled"
+                ? "booking-status-cancelled"
+                : status === "Pending"
+                  ? "booking-status-pending"
+                  : status === "Completed"
+                    ? "booking-status-completed"
+                    : "booking-status-confirmed";
+              const basePrice = Number(booking.totalPrice || 0);
+              const gstAmount = Number(booking.gstAmount != null ? booking.gstAmount : basePrice * 0.18);
+              const totalAmount = Number(booking.totalPriceWithGST != null ? booking.totalPriceWithGST : basePrice + gstAmount);
+              const guestName = (booking.user && booking.user.username && booking.user.username.trim())
+                ? "@" + booking.user.username.trim()
+                : "Guest unavailable";
+              const guestEmail = (booking.user && booking.user.email && booking.user.email.trim()) ? booking.user.email.trim() : "";
+              const propertyTitle = (booking.listing && booking.listing.title && booking.listing.title.trim())
+                ? booking.listing.title.trim()
+                : "Listing unavailable";
+              const propertyLocation = booking.listing
+                ? (booking.listing.address || [booking.listing.location, booking.listing.country].filter(Boolean).join(", ") || "Location not available")
+                : "This listing no longer exists";
+            %>
+            <tr class="<%= status === 'Cancelled' ? 'is-cancelled' : '' %>" data-booking-id="<%= bookingId %>">
+              <td data-label="Booking ID">
+                <span class="host-booking-id" title="<%= bookingId %>">#<%= shortId %></span>
+                <span class="booking-status-badge <%= statusClass %> host-booking-status"><%= status %></span>
+              </td>
+              <td data-label="Guest">
+                <div class="host-cell-primary"><%= guestName %></div>
+                <% if (guestEmail) { %>
+                  <div class="host-cell-secondary"><%= guestEmail %></div>
+                <% } %>
+              </td>
+              <td data-label="Property">
+                <div class="host-cell-primary"><%= propertyTitle %></div>
+                <div class="host-cell-secondary"><%= propertyLocation %></div>
+              </td>
+              <td data-label="Check-in" class="host-cell-nowrap"><%= formatDate(booking.checkIn) %></td>
+              <td data-label="Check-out" class="host-cell-nowrap"><%= formatDate(booking.checkOut) %></td>
+              <td data-label="Guests"><%= booking.guests %></td>
+              <td data-label="Base Price" class="text-end host-cell-nowrap">&#8377;<%= formatCurrency(basePrice) %></td>
+              <td data-label="GST (18%)" class="text-end host-cell-nowrap">&#8377;<%= formatCurrency(gstAmount) %></td>
+              <td data-label="Total Amount" class="text-end host-cell-nowrap"><span class="host-total-amount">&#8377;<%= formatCurrency(totalAmount) %></span></td>
+              <td data-label="Booking Date" class="host-cell-nowrap"><%= formatDate(booking.createdAt) %></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+
+  <div class="mt-4">
+    <a href="/listings" class="btn btn-outline-dark rounded-pill px-4 py-2 fw-semibold">
+      <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i>
+      Back to Listings
+    </a>
+  </div>
+</div>

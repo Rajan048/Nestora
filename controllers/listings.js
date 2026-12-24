@@ -104,7 +104,7 @@ module.exports.showListing = async (req, res) => {
       path: "reviews",
       populate: { path: "author" },
     })
-    .populate("owner");
+    .populate("owner", "username avatar");
 
   if (!listing) {
     req.flash("error", "Listing not found!");

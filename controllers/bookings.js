@@ -16,14 +16,55 @@ module.exports.userBookings = async (req, res) => {
     })
       .populate({
         path: "listing",
-        select: "title address image images location country"
+        select: "title address image images location country owner",
+        // Nested population is required: listing.owner only exists on the
+        // populated Listing document, not directly on the Booking schema.
+        populate: {
+          path: "owner",
+          select: "username phone email"
+        }
       })
       .sort({ createdAt: -1 });
     
     // Filter out bookings where listing is null (deleted)
     const validBookings = userBookings.filter(booking => booking.listing);
-    
-    res.render("bookings/user.ejs", { bookings: validBookings });
+
+    // Pass only the safe host contact fields for this user's own bookings
+    const hostContacts = {};
+    const unresolvedOwnerIds = [];
+    const toContactInfo = (owner) => ({
+      name: typeof owner.username === "string" ? owner.username.trim() : "",
+      phone: typeof owner.phone === "string" ? owner.phone.trim() : "",
+      email: typeof owner.email === "string" ? owner.email.trim() : "",
+    });
+
+    for (const booking of validBookings) {
+      const owner = booking.listing.owner;
+      if (owner && owner._id) {
+        // Nested populate succeeded: owner is a populated User document
+        hostContacts[booking._id.toString()] = toContactInfo(owner);
+      } else if (owner) {
+        // Fallback if owner remained an unpopulated ObjectId
+        unresolvedOwnerIds.push(owner.toString());
+      }
+    }
+
+    if (unresolvedOwnerIds.length > 0) {
+      const owners = await User.find({ _id: { $in: unresolvedOwnerIds } }).select("username phone email");
+      const ownersById = new Map(owners.map((owner) => [owner._id.toString(), owner]));
+      for (const booking of validBookings) {
+        const key = booking._id.toString();
+        const owner = booking.listing.owner;
+        if (!hostContacts[key] && owner && !owner._id) {
+          const resolvedOwner = ownersById.get(owner.toString());
+          if (resolvedOwner) {
+            hostContacts[key] = toContactInfo(resolvedOwner);
+          }
+        }
+      }
+    }
+
+    res.render("bookings/user.ejs", { bookings: validBookings, hostContacts });
   } catch (err) {
     console.error("Error fetching user bookings:", err);
     req.flash("error", "Error loading your bookings");

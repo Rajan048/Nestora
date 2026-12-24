@@ -13,6 +13,11 @@
   const todayMidnight = new Date();
   todayMidnight.setHours(0, 0, 0, 0);
 
+  // Safely initialize host contact map even if a render path omits it
+  const hostContactMap = (typeof hostContacts !== "undefined" && hostContacts && typeof hostContacts === "object")
+    ? hostContacts
+    : {};
+
   const totalBookingsCount = bookings.length;
   const totalSpentAmount = bookings.reduce(
     (sum, b) => sum + Number(b.totalPriceWithGST || b.totalPrice * 1.18 || 0),
@@ -134,6 +139,20 @@
             const checkInDisplay = checkInDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
             const checkOutDisplay = checkOutDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
             const bookingRef = booking._id.toString().slice(-8).toUpperCase();
+
+            const populatedOwner = (booking.listing.owner && booking.listing.owner._id) ? booking.listing.owner : null;
+            const host = hostContactMap[booking._id.toString()] || (populatedOwner ? {
+              name: typeof populatedOwner.username === "string" ? populatedOwner.username : "",
+              phone: typeof populatedOwner.phone === "string" ? populatedOwner.phone : "",
+              email: typeof populatedOwner.email === "string" ? populatedOwner.email : "",
+            } : null);
+            const hostName = (host && host.name) ? host.name : "Nestora Host";
+            const hostPhone = (host && host.phone) ? host.phone : "";
+            const hostEmail = (host && host.email) ? host.email : "";
+            const hostPhoneDigits = hostPhone.replace(/[^\d+]/g, "");
+            const hostPhoneHref = hostPhoneDigits ? `tel:${hostPhoneDigits}` : "";
+            const hostEmailHref = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hostEmail) ? `mailto:${hostEmail}` : "";
+            const showHostContact = statusLabel !== "Cancelled" && statusLabel !== "Pending";
           %>
 
           <article
@@ -227,6 +246,67 @@
                   <span>&#8377;<%= formatCurrency(totalWithGst) %></span>
                 </div>
               </div>
+
+              <!-- Host Contact Details (only for confirmed/completed bookings) -->
+              <% if (showHostContact) { %>
+                <div class="host-contact-card" data-host-contact>
+                  <div class="host-contact-header d-flex align-items-center gap-2 mb-3">
+                    <span class="host-contact-icon"><i data-lucide="user-round" style="width: 16px; height: 16px;"></i></span>
+                    <h4 class="host-contact-title mb-0">Host Contact Details</h4>
+                  </div>
+                  <% if (host) { %>
+                    <div class="host-contact-grid">
+                      <div class="host-contact-item">
+                        <span class="host-contact-item-icon"><i data-lucide="user" style="width: 16px; height: 16px;"></i></span>
+                        <div class="min-w-0">
+                          <div class="meta-label">Host Name</div>
+                          <div class="meta-value text-truncate"><%= hostName %></div>
+                        </div>
+                      </div>
+                      <div class="host-contact-item">
+                        <span class="host-contact-item-icon"><i data-lucide="phone" style="width: 16px; height: 16px;"></i></span>
+                        <div class="min-w-0">
+                          <div class="meta-label">Mobile Number</div>
+                          <% if (hostPhoneHref) { %>
+                            <a href="<%= hostPhoneHref %>" class="host-contact-link"><%= hostPhone %></a>
+                          <% } else { %>
+                            <div class="meta-value text-muted">Not provided</div>
+                          <% } %>
+                        </div>
+                      </div>
+                      <div class="host-contact-item">
+                        <span class="host-contact-item-icon"><i data-lucide="mail" style="width: 16px; height: 16px;"></i></span>
+                        <div class="min-w-0">
+                          <div class="meta-label">Email Address</div>
+                          <% if (hostEmailHref) { %>
+                            <a href="<%= hostEmailHref %>" class="host-contact-link"><%= hostEmail %></a>
+                          <% } else { %>
+                            <div class="meta-value text-muted">Not provided</div>
+                          <% } %>
+                        </div>
+                      </div>
+                    </div>
+                    <% if (hostPhoneHref || hostEmailHref) { %>
+                      <div class="host-contact-actions mt-3 d-flex flex-wrap gap-2">
+                        <% if (hostPhoneHref) { %>
+                          <a href="<%= hostPhoneHref %>" class="btn host-call-btn rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                            <i data-lucide="phone-call" style="width: 15px; height: 15px;"></i>
+                            <span>Call Host</span>
+                          </a>
+                        <% } %>
+                        <% if (hostEmailHref) { %>
+                          <a href="<%= hostEmailHref %>" class="btn host-email-btn rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                            <i data-lucide="mail" style="width: 15px; height: 15px;"></i>
+                            <span>Email Host</span>
+                          </a>
+                        <% } %>
+                      </div>
+                    <% } %>
+                  <% } else { %>
+                    <p class="small text-muted mb-0">Host contact information is currently unavailable for this property.</p>
+                  <% } %>
+                </div>
+              <% } %>
 
               <!-- Actions -->
               <div class="booking-card-actions" data-actions-container>
@@ -452,6 +532,10 @@
               note.className = "small text-muted fw-medium";
               note.textContent = "This reservation has been cancelled.";
               cancelBtn.replaceWith(note);
+            }
+            const hostContact = card.querySelector("[data-host-contact]");
+            if (hostContact) {
+              hostContact.remove();
             }
           }
 
