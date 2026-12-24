@@ -138,6 +138,11 @@
             <input type="hidden" name="listing[lat]" id="latInput" value="<%= listing.geometry && listing.geometry.coordinates ? listing.geometry.coordinates[1] : '' %>" />
             <input type="hidden" name="listing[lon]" id="lonInput" value="<%= listing.geometry && listing.geometry.coordinates ? listing.geometry.coordinates[0] : '' %>" />
 
+            <!-- Hidden fields for parsed location details (pre-populated from existing listing) -->
+            <input type="hidden" name="listing[location]" id="locationInput" value="<%= listing.location || '' %>" />
+            <input type="hidden" name="listing[city]" id="cityInput" value="<%= listing.city || '' %>" />
+            <input type="hidden" name="listing[country]" id="countryInput" value="<%= listing.country || '' %>" />
+
             <!-- Map Container -->
             <div id="mapContainer" class="mb-3">
                 <div id="map"></div>
@@ -321,6 +326,34 @@ window.setSelectedLocation = async function(lat, lon, zoom = 15, shouldReverseGe
   }
 };
 
+// Fill hidden location fields from Nominatim address details
+function setLocationFieldsFromDetails(data) {
+  const address = (data && data.address) || {};
+  const city = [
+    address.city, address.town, address.village, address.hamlet,
+    address.municipality, address.suburb, address.county,
+    address.state_district, address.state
+  ].find(v => typeof v === 'string' && v.trim()) || '';
+  const country = typeof address.country === 'string' ? address.country.trim() : '';
+  const fallbackParts = String((data && data.display_name) || '')
+    .split(',').map(v => v.trim()).filter(Boolean);
+  const locality = city || fallbackParts[0] || '';
+
+  const locationEl = document.getElementById('locationInput');
+  const cityEl = document.getElementById('cityInput');
+  const countryEl = document.getElementById('countryInput');
+  if (locationEl) locationEl.value = locality;
+  if (cityEl) cityEl.value = city || locality;
+  if (countryEl) countryEl.value = country;
+}
+
+function clearLocationFields() {
+  ['locationInput', 'cityInput', 'countryInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+
 // Reverse geocode: Get address from coordinates
 async function reverseGeocode(lat, lon) {
   try {
@@ -336,6 +369,7 @@ async function reverseGeocode(lat, lon) {
     
     if (data && data.display_name) {
       document.getElementById('addressInput').value = data.display_name;
+      setLocationFieldsFromDetails(data);
     }
   } catch (error) {
     console.error('Error reverse geocoding:', error);
@@ -349,6 +383,7 @@ let timeout;
 
 input.addEventListener("input", () => {
   clearTimeout(timeout);
+  clearLocationFields();
   const query = input.value.trim();
   
   if (!query || query.length < 3) {
@@ -384,6 +419,7 @@ input.addEventListener("input", () => {
         div.innerHTML = `<strong>${item.display_name}</strong>`;
         div.onclick = () => {
           input.value = item.display_name;
+          setLocationFieldsFromDetails(item);
           suggestionsBox.style.display = "none";
           
           // Update map and marker

@@ -378,4 +378,211 @@ const sampleListings = [
   }
 ];
 
-module.exports = { data: sampleListings };
+const propertyMetadata = {
+  "Cozy Beachfront Cottage": {
+    city: "Malibu",
+    category: "beach",
+    coordinates: [-118.7798, 34.0259]
+  },
+  "Modern Loft in Downtown": {
+    city: "New York City",
+    category: "urban",
+    coordinates: [-74.0060, 40.7128]
+  },
+  "Mountain Retreat": {
+    city: "Aspen",
+    category: "mountains",
+    coordinates: [-106.8175, 39.1911]
+  },
+  "Historic Villa in Tuscany": {
+    city: "Florence",
+    category: "historic",
+    coordinates: [11.2558, 43.7696]
+  },
+  "Secluded Treehouse Getaway": {
+    city: "Portland",
+    category: "cabins",
+    coordinates: [-122.6784, 45.5152]
+  },
+  "Beachfront Paradise": {
+    city: "Cancun",
+    category: "beach",
+    coordinates: [-86.8515, 21.1619]
+  },
+  "Rustic Cabin by the Lake": {
+    city: "Lake Tahoe",
+    category: "lakeside",
+    coordinates: [-120.0324, 39.0968]
+  },
+  "Luxury Penthouse with City Views": {
+    city: "Los Angeles",
+    category: "cities",
+    coordinates: [-118.2437, 34.0522]
+  },
+  "Ski-In/Ski-Out Chalet": {
+    city: "Verbier",
+    category: "mountains",
+    coordinates: [7.2286, 46.0964]
+  },
+  "Safari Lodge in the Serengeti": {
+    city: "Serengeti National Park",
+    category: "camping",
+    coordinates: [34.8333, -2.3333]
+  },
+  "Historic Canal House": {
+    city: "Amsterdam",
+    category: "historic",
+    coordinates: [4.9041, 52.3676]
+  },
+  "Private Island Retreat": {
+    city: "Fiji",
+    category: "beach",
+    coordinates: [178.0650, -17.7134]
+  },
+  "Charming Cottage in the Cotswolds": {
+    city: "Cotswolds",
+    category: "cabins",
+    coordinates: [-1.8433, 51.8330]
+  },
+  "Historic Brownstone in Boston": {
+    city: "Boston",
+    category: "historic",
+    coordinates: [-71.0589, 42.3601]
+  },
+  "Beachfront Bungalow in Bali": {
+    city: "Bali",
+    category: "beach",
+    coordinates: [115.1889, -8.4095]
+  },
+  "Mountain View Cabin in Banff": {
+    city: "Banff",
+    category: "mountains",
+    coordinates: [-115.5708, 51.1784]
+  },
+  "Art Deco Apartment in Miami": {
+    city: "Miami",
+    category: "urban",
+    coordinates: [-80.1918, 25.7617]
+  },
+  "Tropical Villa in Phuket": {
+    city: "Phuket",
+    category: "pools",
+    coordinates: [98.3381, 7.8804]
+  },
+  "Historic Castle in Scotland": {
+    city: "Scottish Highlands",
+    category: "castles",
+    coordinates: [-4.2026, 57.1200]
+  },
+  "Desert Oasis in Dubai": {
+    city: "Dubai",
+    category: "pools",
+    coordinates: [55.2708, 25.2048]
+  },
+  "Rustic Log Cabin in Montana": {
+    city: "Montana",
+    category: "cabins",
+    coordinates: [-110.3626, 46.8797]
+  },
+  "Beachfront Villa in Greece": {
+    city: "Mykonos",
+    category: "beach",
+    coordinates: [25.3289, 37.4467]
+  },
+  "Eco-Friendly Treehouse Retreat": {
+    city: "Costa Rica",
+    category: "cabins",
+    coordinates: [-84.0907, 9.7489]
+  },
+  "Historic Cottage in Charleston": {
+    city: "Charleston",
+    category: "historic",
+    coordinates: [-79.9311, 32.7765]
+  },
+  "Modern Apartment in Tokyo": {
+    city: "Tokyo",
+    category: "cities",
+    coordinates: [139.6917, 35.6895]
+  },
+  "Lakefront Cabin in New Hampshire": {
+    city: "New Hampshire",
+    category: "lakeside",
+    coordinates: [-71.5724, 43.1939]
+  },
+  "Luxury Villa in the Maldives": {
+    city: "Maldives",
+    category: "beach",
+    coordinates: [73.2207, 3.2028]
+  },
+  "Ski Chalet in Aspen": {
+    city: "Aspen",
+    category: "mountains",
+    coordinates: [-106.8175, 39.1911]
+  },
+  "Secluded Beach House in Costa Rica": {
+    city: "Costa Rica",
+    category: "beach",
+    coordinates: [-85.4408, 10.2900]
+  }
+};
+
+const convertListings = (ownerId) => {
+  if (!ownerId) {
+    throw new Error("A valid demo host ObjectId is required.");
+  }
+
+  return sampleListings.map((listing) => {
+    const metadata = propertyMetadata[listing.title];
+
+    if (!metadata) {
+      throw new Error(`Missing metadata for: ${listing.title}`);
+    }
+
+    if (typeof listing.price !== "number" || listing.price < 0) {
+      throw new Error(`Invalid price for: ${listing.title}`);
+    }
+
+    if (!listing.image?.url) {
+      throw new Error(`Missing image URL for: ${listing.title}`);
+    }
+
+    return {
+      title: listing.title,
+      description: listing.description,
+
+      image: {
+        url: listing.image.url,
+        filename: ""
+      },
+
+      images: [],
+
+      price: listing.price,
+
+      location: listing.location,
+      city: metadata.city,
+      country: listing.country,
+
+      geometry: {
+        type: "Point",
+        coordinates: metadata.coordinates
+      },
+
+      address: `${listing.location}, ${listing.country}`,
+
+      nearbyPlaces: listing.nearbyPlaces || [],
+      amenities: [],
+
+      category: metadata.category,
+
+      reviews: [],
+      owner: ownerId
+    };
+  });
+};
+
+module.exports = {
+  data: sampleListings,
+  propertyMetadata,
+  convertListings
+};

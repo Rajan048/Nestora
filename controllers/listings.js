@@ -10,6 +10,12 @@ const {
   formatHostingDuration,
 } = require("../utils/hostingDuration");
 const { sanitizeAmenities } = require("../utils/amenities");
+const {
+  cleanText,
+  applyListingLocationFields,
+  stripBlankLocationFields,
+  formatListingLocation,
+} = require("../utils/listingLocation");
 
 const MAX_IMAGES = 4;
 
@@ -88,6 +94,7 @@ module.exports.index = async (req, res) => {
     searchQuery: search || "",
     selectedCategory: normalizedCategory || "all",
     wishlistIds,
+    formatListingLocation,
   });
 };
 
@@ -230,6 +237,9 @@ module.exports.createListing = async (req, res) => {
       };
     }
 
+    // Ensure location, city, and country are saved even when the form only submits a combined address
+    await applyListingLocationFields(newListing, req.body.listing, { isCreate: true });
+
     // Upload all images in parallel (auto-cleans partial uploads if any fails)
     uploadedImages = await uploadFilesParallel(filesToUpload);
     newListing.images = uploadedImages;
@@ -317,7 +327,11 @@ module.exports.updateListing = async (req, res) => {
       return res.redirect(`/listings/${id}/edit`);
     }
 
-    listing.set(req.body.listing);
+    const previousAddress = cleanText(listing.address);
+    const submittedAddress = cleanText(req.body.listing.address);
+    const addressChanged = Boolean(submittedAddress && submittedAddress !== previousAddress);
+
+    listing.set(stripBlankLocationFields(req.body.listing));
 
     if (typeof req.body.listing.nearbyPlaces === "string") {
       listing.nearbyPlaces = req.body.listing.nearbyPlaces
@@ -377,6 +391,12 @@ module.exports.updateListing = async (req, res) => {
         console.error("Error geocoding address:", err);
       }
     }
+
+    // Preserve unchanged location values; derive missing ones if needed
+    await applyListingLocationFields(listing, req.body.listing, {
+      isCreate: false,
+      addressChanged,
+    });
 
     await listing.save();
 
