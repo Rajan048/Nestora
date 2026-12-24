@@ -74,6 +74,11 @@ const listingSchema = new Schema({
 
     nearbyPlaces: [String],
 
+    amenities: {
+        type: [String],
+        default: []
+    },
+
     category: {
         type: String,
         enum: [

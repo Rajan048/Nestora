@@ -9,6 +9,7 @@ const {
   getEarliestListingDate,
   formatHostingDuration,
 } = require("../utils/hostingDuration");
+const { sanitizeAmenities } = require("../utils/amenities");
 
 const MAX_IMAGES = 4;
 
@@ -134,12 +135,8 @@ module.exports.showListing = async (req, res) => {
       ? listing.reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviewCount
       : null;
 
-  // Only use real amenities if they exist on the listing document.
-  const amenities = Array.isArray(listing.amenities)
-    ? listing.amenities.filter(Boolean)
-    : typeof listing.amenities === "string" && listing.amenities.trim()
-      ? listing.amenities.split(",").map((a) => a.trim()).filter(Boolean)
-      : [];
+  // Only display valid, unique amenities actually stored on the listing document.
+  const amenities = sanitizeAmenities(listing.amenities);
 
   let isWishlisted = false;
   if (req.user && req.user._id) {
@@ -184,6 +181,8 @@ module.exports.createListing = async (req, res) => {
         .map((p) => p.trim())
         .filter(Boolean);
     }
+
+    newListing.amenities = sanitizeAmenities(req.body.listing.amenities);
 
     // 🌍 Geocoding: Use lat/lon from form if provided, else geocode with bounded timeout
     const lat = req.body.listing.lat ? parseFloat(req.body.listing.lat) : null;
@@ -265,7 +264,8 @@ module.exports.renderEditForm = async (req, res) => {
   }
 
   const existingImages = getListingImages(listing);
-  res.render("listings/edit.ejs", { listing, existingImages });
+  const amenities = sanitizeAmenities(listing.amenities);
+  res.render("listings/edit.ejs", { listing, existingImages, amenities });
 };
 
 // UPDATE LISTING
@@ -325,6 +325,8 @@ module.exports.updateListing = async (req, res) => {
         .map((p) => p.trim())
         .filter(Boolean);
     }
+
+    listing.amenities = sanitizeAmenities(req.body.listing.amenities);
 
     // Upload new images in parallel before deleting old images
     uploadedImages = await uploadFilesParallel(filesToUpload);

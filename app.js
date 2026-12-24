@@ -92,12 +92,16 @@ app.get("/favicon.ico", (req, res) => {
   res.status(204).end();
 });
 
+const { AMENITY_CATEGORIES, getAmenityIcon } = require("./utils/amenities");
+
 // Initialize safe view locals before DB/session middleware so error.ejs never fails with ReferenceError
 app.use((req, res, next) => {
   res.locals.success = [];
   res.locals.error = [];
   res.locals.currUser = null;
   res.locals.activeMode = "guest";
+  res.locals.AMENITY_CATEGORIES = AMENITY_CATEGORIES;
+  res.locals.getAmenityIcon = getAmenityIcon;
   res.locals.firebaseConfig = {
     apiKey: process.env.FIREBASE_API_KEY || "",
     authDomain: process.env.FIREBASE_AUTH_DOMAIN || "",

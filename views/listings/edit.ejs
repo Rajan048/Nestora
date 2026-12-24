@@ -148,6 +148,46 @@
                 <input class="form-control" type="text" name="listing[nearbyPlaces]" value="<%= listing.nearbyPlaces ? listing.nearbyPlaces.join(', ') : '' %> ">
                 <small class="form-text text-muted">Enter nearby attractions or places separated by commas</small>
             </div>
+
+            <!-- Facilities & Amenities Section -->
+            <div class="mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <label class="form-label fw-semibold mb-0">Facilities &amp; Amenities</label>
+                    <span class="badge rounded-pill amenity-selected-count">0 selected</span>
+                </div>
+                <small class="form-text text-muted d-block mb-3">Select all facilities and amenities available at your property.</small>
+                <div class="amenities-selection-container">
+                    <% const selectedAmenities = (typeof amenities !== 'undefined' && Array.isArray(amenities)) ? amenities : []; %>
+                    <% AMENITY_CATEGORIES.forEach(cat => { %>
+                        <div class="mb-3 p-3 border rounded-3 bg-light-subtle">
+                            <h6 class="amenity-category-title mb-3 d-flex align-items-center gap-2">
+                                <i data-lucide="<%= cat.icon %>" class="text-danger" style="width: 18px; height: 18px;"></i>
+                                <span><%= cat.name %></span>
+                            </h6>
+                            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2">
+                                <% cat.amenities.forEach(amenity => { %>
+                                    <div class="col">
+                                        <label class="amenity-checkbox-card">
+                                            <input
+                                                type="checkbox"
+                                                name="listing[amenities]"
+                                                value="<%= amenity %>"
+                                                class="amenity-checkbox-input"
+                                                <%= selectedAmenities.includes(amenity) ? 'checked' : '' %>
+                                            >
+                                            <span class="amenity-card-content">
+                                                <i class="fa-regular fa-square amenity-check-icon-unchecked" aria-hidden="true"></i>
+                                                <i class="fa-solid fa-square-check amenity-check-icon-checked" aria-hidden="true"></i>
+                                                <span class="amenity-label-text"><%= amenity %></span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                <% }) %>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
             
             <div class="mb-3">
                 <label for="category" class="form-label">Category</label>
@@ -184,6 +224,7 @@
 <%- include("../includes/confirm-modal.ejs") %>
 <script src="/js/listingImages.js"></script>
 <script src="/js/currentLocation.js"></script>
+<script src="/js/amenitiesSelector.js"></script>
 <script>
 (() => {
   const form = document.getElementById('listingForm');

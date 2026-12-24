@@ -1405,6 +1405,114 @@ footer {
     font-weight: 600 !important;
 }
 
+/* Facilities & Amenities Checkbox Cards */
+.amenities-selection-container .amenity-category-title {
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.amenity-selected-count {
+    background-color: rgba(254, 66, 77, 0.1);
+    color: #fe424d;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.35rem 0.75rem;
+}
+
+.amenity-checkbox-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    pointer-events: none;
+}
+
+.amenity-checkbox-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.7rem 0.95rem;
+    border: 1.5px solid var(--surface-border);
+    border-radius: 0.75rem;
+    background-color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    user-select: none;
+}
+
+.amenity-checkbox-card:hover {
+    border-color: #222222;
+    background-color: #fafafa;
+}
+
+.amenity-checkbox-card.active {
+    border-color: #fe424d;
+    background-color: rgba(254, 66, 77, 0.06);
+    box-shadow: 0 0 0 1px rgba(254, 66, 77, 0.15);
+}
+
+.amenity-checkbox-card:focus-within {
+    outline: none;
+    border-color: #fe424d;
+    box-shadow: 0 0 0 3px rgba(254, 66, 77, 0.2);
+}
+
+.amenity-card-content {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--text-color);
+}
+
+.amenity-check-icon-unchecked {
+    display: inline-block;
+    color: #b5b5bd;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.amenity-check-icon-checked {
+    display: none;
+    color: #fe424d;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.amenity-checkbox-card.active .amenity-check-icon-checked {
+    display: inline-block;
+}
+
+.amenity-checkbox-card.active .amenity-check-icon-unchecked {
+    display: none;
+}
+
+.amenity-checkbox-card.active .amenity-label-text {
+    color: #222222;
+    font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+    .amenity-checkbox-card {
+        min-height: 48px;
+        padding: 0.65rem 0.85rem;
+    }
+
+    .amenity-card-content {
+        font-size: 0.85rem;
+    }
+}
+
 /* Show Page */
 .show-img {
     width: 100%;

@@ -222,23 +222,32 @@
           <section class="listing-section-block pb-4 mb-4 border-bottom">
             <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
               <h3 class="listing-section-title mb-0">What this place offers</h3>
-              <% if (safeAmenities.length > 6) { %>
-                <span class="text-muted small"><%= safeAmenities.length %> amenities</span>
-              <% } %>
+              <span class="text-muted small"><%= safeAmenities.length %> amenities selected</span>
             </div>
-            <div class="listing-amenities-grid" id="amenitiesGrid">
-              <% safeAmenities.forEach((amenity, idx) => { %>
-                <div class="listing-amenity-item <%= idx >= 6 ? 'is-collapsible-extra d-none' : '' %>">
-                  <span class="listing-amenity-icon"><i data-lucide="sparkles"></i></span>
-                  <span class="listing-amenity-label"><%= amenity %></span>
-                </div>
+            
+            <div class="d-flex flex-column gap-4 mt-3">
+              <% AMENITY_CATEGORIES.forEach(cat => { %>
+                <% const matchedAmenities = cat.amenities.filter(a => safeAmenities.includes(a)); %>
+                <% if (matchedAmenities.length > 0) { %>
+                  <div class="amenity-group">
+                    <h5 class="fw-semibold text-dark fs-6 mb-3 d-flex align-items-center gap-2">
+                      <i data-lucide="<%= cat.icon %>" class="text-danger" style="width: 18px; height: 18px;"></i>
+                      <span><%= cat.name %></span>
+                    </h5>
+                    <div class="row row-cols-1 row-cols-sm-2 g-2">
+                      <% matchedAmenities.forEach(amenity => { %>
+                        <div class="col">
+                          <div class="d-flex align-items-center gap-3 p-3 border rounded-3 bg-white">
+                            <span class="text-danger d-flex align-items-center"><i data-lucide="<%= getAmenityIcon(amenity) %>" style="width: 20px; height: 20px;"></i></span>
+                            <span class="fw-medium text-dark"><%= amenity %></span>
+                          </div>
+                        </div>
+                      <% }) %>
+                    </div>
+                  </div>
+                <% } %>
               <% }) %>
             </div>
-            <% if (safeAmenities.length > 6) { %>
-              <button type="button" class="btn btn-outline-dark rounded-3 mt-3 px-4" id="toggleAmenitiesBtn" aria-expanded="false">
-                Show all amenities
-              </button>
-            <% } %>
           </section>
         <% } %>
 
