@@ -3,6 +3,15 @@ const router = express.Router();
 const wrapAsync = require("../utils/wrapAsync.js");
 const pagesController = require("../controllers/pages.js");
 
+// Health Check
+router.get("/api/health", (req, res) => {
+  res.status(200).json({
+    status: "OK",
+    application: "Nestora",
+    message: "Server is running"
+  });
+});
+
 // Support
 router.get("/help-center", pagesController.helpCenter);
 router.get(["/safety-information", "/safety"], pagesController.safetyInfo);
