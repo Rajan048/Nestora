@@ -20,7 +20,9 @@
 
   const totalBookingsCount = bookings.length;
   const totalSpentAmount = bookings.reduce(
-    (sum, b) => sum + Number(b.totalPriceWithGST || b.totalPrice * 1.18 || 0),
+    (sum, b) => sum + (String(b.status || "").toLowerCase() === "cancelled"
+      ? 0
+      : Number(b.totalPriceWithGST || b.totalPrice * 1.18 || 0)),
     0
   );
   const upcomingTripsCount = bookings.filter((b) => {

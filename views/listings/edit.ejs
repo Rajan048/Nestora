@@ -348,7 +348,7 @@ function setLocationFieldsFromDetails(data) {
 }
 
 function clearLocationFields() {
-  ['locationInput', 'cityInput', 'countryInput'].forEach(id => {
+  ['locationInput', 'cityInput', 'countryInput', 'latInput', 'lonInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });

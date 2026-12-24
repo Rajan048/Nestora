@@ -6,6 +6,7 @@ const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
 const path = require("path");
+const crypto = require("crypto");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const ExpressError = require("./utils/ExpressError.js");
@@ -143,7 +144,10 @@ app.use((req, res, next) => {
   next();
 });
 
-const effectiveSecret = sessionSecret || "nestora-local-dev-secret";
+// Never fall back to a hard-coded secret: if SECRET is missing, use an ephemeral
+// random secret so sessions cannot be forged (they will just expire on restart).
+const effectiveSecret =
+  sessionSecret || crypto.randomBytes(32).toString("hex");
 
 const store = dbUrl
   ? MongoStore.create({

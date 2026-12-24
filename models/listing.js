@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Review = require("./review");
-const { cloudinary } = require("../cloudConfig");
+const { destroyCloudinaryByFilename } = require("../cloudConfig");
 
 // LISTING SCHEMA
 const listingSchema = new Schema({
@@ -137,17 +137,34 @@ const listingSchema = new Schema({
     }
 }, { timestamps: true });
 
-// 🧹 Cleanup on Delete — Reviews + Image
+// 🧹 Cleanup on Delete — Reviews + all Cloudinary images
 listingSchema.post("findOneAndDelete", async function (listing) {
     if (!listing) return;
 
-    // Delete connected reviews
-    await Review.deleteMany({ _id: { $in: listing.reviews } });
+    // Delete connected reviews (non-fatal so the DB delete is never reported as failed)
+    try {
+        await Review.deleteMany({ _id: { $in: listing.reviews || [] } });
+    } catch (err) {
+        console.error("Review cleanup failed after listing delete:", err.message);
+    }
 
-    // Delete cloudinary image
+    // Deduplicate filenames from both `images` and the legacy `image` field
+    const filenames = new Set(
+        (Array.isArray(listing.images) ? listing.images : [])
+            .map((img) => img && img.filename)
+            .filter(Boolean)
+    );
     if (listing.image && listing.image.filename) {
-        await cloudinary.uploader.destroy(listing.image.filename);
-        console.log("🗑 Cloudinary image deleted:", listing.image.filename);
+        filenames.add(listing.image.filename);
+    }
+
+    for (const filename of filenames) {
+        try {
+            await destroyCloudinaryByFilename(filename);
+            console.log("🗑 Cloudinary image deleted:", filename);
+        } catch (err) {
+            console.error("Cloudinary cleanup failed for", filename, err.message);
+        }
     }
 });
 

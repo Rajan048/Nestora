@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const { isLoggedIn, isHost } = require("../authMiddleware");
+const ExpressError = require("../utils/ExpressError");
+const { isValidObjectId } = require("../utils/objectId");
 const bookingController = require("../controllers/bookings");
 
 // HOST: View bookings for listings owned by user (specific route - must come before /:id)
@@ -13,7 +15,7 @@ router.get("/host", isLoggedIn, isHost, bookingController.hostBookings);
 router.get("/my-bookings", isLoggedIn, bookingController.userBookings);
 
 // CREATE BOOKING
-router.post("/:id", isLoggedIn, async (req, res) => {
+router.post("/:id", isLoggedIn, async (req, res, next) => {
   const listingId = req.params.id;
   const wantsJson =
     req.xhr ||
@@ -25,7 +27,7 @@ router.post("/:id", isLoggedIn, async (req, res) => {
       return res.status(status).json({ ok: false, message });
     }
     if (status === 403) {
-      return res.status(403).render("error.ejs", { message });
+      return next(new ExpressError(403, message));
     }
     req.flash("error", message);
     return res.redirect(redirectTo);
@@ -33,7 +35,7 @@ router.post("/:id", isLoggedIn, async (req, res) => {
 
   try {
     // 1. Validate property ID
-    if (!mongoose.Types.ObjectId.isValid(listingId)) {
+    if (!isValidObjectId(listingId)) {
       return fail(400, "Invalid property ID.", "/listings");
     }
 
@@ -65,52 +67,46 @@ router.post("/:id", isLoggedIn, async (req, res) => {
     const checkOutDate = new Date(checkOut);
 
     if (isNaN(checkInDate.getTime()) || isNaN(checkOutDate.getTime())) {
-      req.flash("error", "Invalid date format");
-      return res.redirect(`/listings/${listingId}`);
+      return fail(400, "Invalid date format");
     }
 
     // Normalize dates to midnight (start of day) for accurate comparison
     checkInDate.setHours(0, 0, 0, 0);
     checkOutDate.setHours(0, 0, 0, 0);
 
-    if (checkOutDate <= checkInDate) {
-      req.flash("error", "Check-out date must be after check-in date");
-      return res.redirect(`/listings/${listingId}`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (checkInDate < today) {
+      return fail(400, "Check-in date cannot be in the past");
     }
 
-    // ❌ DOUBLE BOOKING CHECK
-    // Check for overlapping bookings: two date ranges overlap if:
-    // existing.checkIn < new.checkOut AND existing.checkOut > new.checkIn
-    // Since we normalize dates to midnight, MongoDB Date comparison works correctly
-    const overlappingBooking = await Booking.findOne({
-      listing: listing._id,
-      checkIn: { $lt: checkOutDate },
-      checkOut: { $gt: checkInDate }
-    });
-
-    if (overlappingBooking) {
-      req.flash("error", "Selected dates are already booked. Please choose different dates.");
-      return res.redirect(`/listings/${listingId}`);
+    if (checkOutDate <= checkInDate) {
+      return fail(400, "Check-out date must be after check-in date");
     }
 
     // Validate guests
     const numGuests = parseInt(guests, 10);
     if (isNaN(numGuests) || numGuests < 1) {
-      req.flash("error", "Number of guests must be at least 1");
-      return res.redirect(`/listings/${listingId}`);
+      return fail(400, "Number of guests must be at least 1");
     }
 
     // ✅ PRICE CALCULATION
-    const days =
-      (checkOutDate - checkInDate) / (1000 * 60 * 60 * 24);
-
+    const days = (checkOutDate - checkInDate) / (1000 * 60 * 60 * 24);
     const totalPrice = days * listing.price;
     const gstAmount = totalPrice * 0.18; // 18% GST
     const totalPriceWithGST = totalPrice + gstAmount;
 
-    // ✅ CREATE BOOKING
-    // Use normalized dates (midnight) for storage
-    const booking = new Booking({
+    // ❌ DOUBLE BOOKING CHECK + INSERT
+    // Perform the overlap check and insert inside a transaction when supported
+    // (replica sets / Atlas) so two concurrent requests cannot double-book.
+    // Two ranges overlap if existing.checkIn < new.checkOut AND existing.checkOut > new.checkIn.
+    const overlapQuery = {
+      listing: listing._id,
+      checkIn: { $lt: checkOutDate },
+      checkOut: { $gt: checkInDate },
+    };
+    const newBookingData = {
       listing: listing._id,
       user: req.user._id,
       checkIn: checkInDate,
@@ -118,28 +114,60 @@ router.post("/:id", isLoggedIn, async (req, res) => {
       guests: numGuests,
       totalPrice,
       gstAmount,
-      totalPriceWithGST
-    });
+      totalPriceWithGST,
+    };
 
-    await booking.save();
+    const session = await mongoose.startSession();
+    let usedTransaction = false;
+    let conflict = false;
+    let booking = null;
+
+    try {
+      await session.withTransaction(async () => {
+        usedTransaction = true;
+        const existing = await Booking.findOne(overlapQuery).session(session);
+        if (existing) {
+          conflict = true;
+          return;
+        }
+        const docs = await Booking.create([newBookingData], { session });
+        booking = docs[0];
+      });
+    } catch (txErr) {
+      if (usedTransaction) throw txErr;
+      // Standalone MongoDB does not support transactions; fall back to check-then-insert.
+      const existing = await Booking.findOne(overlapQuery);
+      if (existing) {
+        conflict = true;
+      } else {
+        booking = await Booking.create(newBookingData);
+      }
+    } finally {
+      await session.endSession();
+    }
+
+    if (conflict) {
+      return fail(409, "Selected dates are already booked. Please choose different dates.");
+    }
+
+    if (!booking) {
+      return fail(500, "Something went wrong while booking");
+    }
 
     req.flash("success", "Booking confirmed!");
-    res.redirect(`/listings/${listingId}`);
-
+    return res.redirect(`/listings/${listingId}`);
   } catch (err) {
     console.error("Booking error:", err);
     console.error("Error stack:", err.stack);
     let errorMessage = "Something went wrong while booking";
-    
-    // Provide more specific error messages
+
     if (err.name === "ValidationError") {
-      errorMessage = Object.values(err.errors).map(e => e.message).join(", ");
+      errorMessage = Object.values(err.errors).map((e) => e.message).join(", ");
     } else if (err.message) {
       errorMessage = err.message;
     }
-    
-    req.flash("error", errorMessage);
-    res.redirect(`/listings/${listingId}`);
+
+    return fail(500, errorMessage);
   }
 });
 
@@ -147,4 +175,3 @@ router.post("/:id", isLoggedIn, async (req, res) => {
 router.delete("/:id", isLoggedIn, bookingController.cancelBooking);
 
 module.exports = router;
-

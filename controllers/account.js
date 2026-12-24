@@ -59,7 +59,16 @@ module.exports.updateProfile = async (req, res) => {
   req.user.phone = (phone || "").trim().slice(0, 30);
   req.user.bio = (bio || "").trim().slice(0, 500);
 
-  await req.user.save();
+  try {
+    await req.user.save();
+  } catch (err) {
+    // Handle concurrent renames racing past the uniqueness check above.
+    if (err && err.code === 11000) {
+      req.flash("error", "That display name is already taken. Please choose another.");
+      return res.redirect("/account/profile");
+    }
+    throw err;
+  }
   req.flash("success", "Profile updated successfully!");
   res.redirect("/account/profile");
 };

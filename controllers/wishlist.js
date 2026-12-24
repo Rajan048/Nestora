@@ -10,8 +10,11 @@ function wantsJson(req) {
 }
 
 function safeListingRedirect(req, listingId) {
-  // Preserve original listing URL as redirect destination
-  return `/listings/${listingId}`;
+  // Preserve original listing URL as redirect destination, but never store
+  // an invalid ID that would cause a CastError after login.
+  return mongoose.Types.ObjectId.isValid(listingId) && /^[a-fA-F0-9]{24}$/.test(String(listingId))
+    ? `/listings/${listingId}`
+    : "/listings";
 }
 
 async function getListingOrFail(listingId) {
@@ -109,7 +112,12 @@ module.exports.toggleWishlist = async (req, res) => {
   }
 
   const user = await User.findById(req.user._id).select("wishlist");
-  const exists = (user.wishlist || []).some((id) => id.equals(listing._id));
+  if (!user) {
+    if (wantsJson(req)) return res.status(404).json({ ok: false, message: "User not found." });
+    req.flash("error", "User not found.");
+    return res.redirect("/listings");
+  }
+  const exists = (user.wishlist || []).some((id) => id && id.equals(listing._id));
 
   if (exists) {
     await User.updateOne({ _id: req.user._id }, { $pull: { wishlist: listing._id } });

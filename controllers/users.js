@@ -24,7 +24,12 @@ async function generateUniqueUsername(baseName, uid) {
 
 function buildSafeRedirectUrl(query) {
     const rawRedirect = typeof query.redirect === "string" ? query.redirect.trim() : "";
-    if (!rawRedirect || !rawRedirect.startsWith("/") || rawRedirect.startsWith("//")) {
+    if (
+        !rawRedirect ||
+        !rawRedirect.startsWith("/") ||
+        rawRedirect.startsWith("//") ||
+        /[\\\r\n]/.test(rawRedirect)
+    ) {
         return null;
     }
     const [basePath, existingQuery] = rawRedirect.split("?");
@@ -96,31 +101,29 @@ module.exports.firebaseAuth = async (req, res, next) => {
         let isNewUser = false;
 
         if (!user) {
-            user = await User.findOne({ email });
-            if (user) {
-                user.firebaseUid = uid;
-                user.emailVerified = true;
-                if (!user.avatar && decoded.picture) {
-                    user.avatar = decoded.picture;
-                }
-                if (!user.authProvider || user.authProvider === "local") {
-                    user.authProvider = authProvider;
-                }
-                await user.save();
-            } else {
-                const preferredName = displayName || decoded.name || email.split("@")[0];
-                const username = await generateUniqueUsername(preferredName, uid);
-                user = new User({
-                    username,
-                    email,
-                    firebaseUid: uid,
-                    authProvider,
-                    emailVerified: true,
-                    avatar: decoded.picture || "",
+            // Never silently attach a new Firebase UID to an existing account by
+            // email alone: that would allow taking over a local account.
+            const existingByEmail = await User.findOne({ email });
+            if (existingByEmail) {
+                return res.status(409).json({
+                    ok: false,
+                    code: "ACCOUNT_EXISTS",
+                    message: "An account with this email already exists. Sign in with your original method to link Firebase access.",
                 });
-                await user.save();
-                isNewUser = true;
             }
+
+            const preferredName = displayName || decoded.name || email.split("@")[0];
+            const username = await generateUniqueUsername(preferredName, uid);
+            user = new User({
+                username,
+                email,
+                firebaseUid: uid,
+                authProvider,
+                emailVerified: true,
+                avatar: decoded.picture || "",
+            });
+            await user.save();
+            isNewUser = true;
         } else if (!user.emailVerified) {
             user.emailVerified = true;
             await user.save();

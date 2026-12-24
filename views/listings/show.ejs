@@ -305,7 +305,7 @@
             </div>
           </div>
 
-          <% if (currUser && !isListingOwner) { %>
+          <% if (canReview) { %>
             <div class="listing-review-compose-card mb-4">
               <h4 class="h6 fw-bold mb-3">Leave a review</h4>
               <form action="/listings/<%= listing._id %>/reviews" method="POST">
@@ -328,6 +328,11 @@
             <div class="listing-inline-note mb-4">
               <i data-lucide="info"></i>
               <span>You can manage this listing, but reviews are left by guests.</span>
+            </div>
+          <% } else if (currUser && !isListingOwner) { %>
+            <div class="listing-inline-note mb-4">
+              <i data-lucide="info"></i>
+              <span>Book a stay at this property to leave a review.</span>
             </div>
           <% } %>
 

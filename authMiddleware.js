@@ -1,7 +1,8 @@
 const Listing = require("./models/listing");
 const Review = require("./models/review");
 const ExpressError = require("./utils/ExpressError.js");
-const {listingSchema, reviewSchema} = require("./schema.js");
+const {listingSchema, reviewSchema, pickListingFields} = require("./schema.js");
+const { isValidObjectId } = require("./utils/objectId");
 
 
 module.exports.isLoggedIn = (req, res, next) => {
@@ -40,7 +41,10 @@ module.exports.isLoggedIn = (req, res, next) => {
             if (req.body?.checkOut) params.set("checkOut", req.body.checkOut);
             if (req.body?.guests) params.set("guests", String(req.body.guests));
             const qs = params.toString();
-            req.session.redirectUrl = `/listings/${req.params.id}${qs ? `?${qs}` : ""}`;
+            const listingPath = isValidObjectId(req.params.id)
+                ? `/listings/${req.params.id}`
+                : "/listings";
+            req.session.redirectUrl = `${listingPath}${qs ? `?${qs}` : ""}`;
             req.flash("error", "Login or sign up to complete your booking.");
         } else {
             req.session.redirectUrl = req.originalUrl;
@@ -75,6 +79,13 @@ module.exports.isOwner = async(req, res, next) =>{
         req.headers.accept?.includes("application/json") ||
         req.is("application/json");
     let { id } = req.params;
+    if (!isValidObjectId(id)) {
+        if (wantsJson) {
+            return res.status(400).json({ ok: false, message: "Invalid listing ID." });
+        }
+        req.flash("error", "Listing not found!");
+        return res.redirect("/listings");
+    }
     let listing = await Listing.findById(id);
     
     if (!listing) {
@@ -93,7 +104,7 @@ module.exports.isOwner = async(req, res, next) =>{
         return res.redirect("/login");
     }
     
-    if(!listing.owner.equals(res.locals.currUser._id)){
+    if(!listing.owner || typeof listing.owner.equals !== "function" || !listing.owner.equals(res.locals.currUser._id)){
         if (wantsJson) {
             return res.status(403).json({ ok: false, message: "You are not the owner of this listing." });
         }
@@ -104,6 +115,9 @@ module.exports.isOwner = async(req, res, next) =>{
 };
 
 module.exports.validateListing = (req, res, next) => {
+  if (req.body && req.body.listing) {
+    req.body.listing = pickListingFields(req.body.listing);
+  }
   let {error} = listingSchema.validate(req.body, { abortEarly: false, allowUnknown: true, convert: true });
   if (error) {
     let errMsg = error.details.map(el => el.message).join(", ");
@@ -133,9 +147,23 @@ module.exports.isReviewAuthor = async(req, res, next) =>{
         req.headers.accept?.includes("application/json") ||
         req.is("application/json");
     let { id, reviewId } = req.params;
-    let review = await Review.findById(reviewId);
+    if (!isValidObjectId(id) || !isValidObjectId(reviewId)) {
+        if (wantsJson) {
+            return res.status(400).json({ ok: false, message: "Invalid ID." });
+        }
+        req.flash("error", "Review not found!");
+        return res.redirect("/listings");
+    }
+    const [review, listing] = await Promise.all([
+        Review.findById(reviewId),
+        Listing.findById(id).select("reviews"),
+    ]);
+    const belongsToListing =
+        listing &&
+        Array.isArray(listing.reviews) &&
+        listing.reviews.some((rId) => rId && rId.equals && rId.equals(reviewId));
     
-    if (!review) {
+    if (!review || !belongsToListing) {
         if (wantsJson) {
             return res.status(404).json({ ok: false, message: "Review not found!" });
         }
@@ -151,7 +179,7 @@ module.exports.isReviewAuthor = async(req, res, next) =>{
         return res.redirect("/login");
     }
     
-    if(!review.author.equals(res.locals.currUser._id)){
+    if(!review.author || typeof review.author.equals !== "function" || !review.author.equals(res.locals.currUser._id)){
         if (wantsJson) {
             return res.status(403).json({ ok: false, message: "You are not the author of the review." });
         }
@@ -166,8 +194,8 @@ module.exports.isAdmin = (req, res, next) => {
         req.flash("error", "You must be logged in to access this page!");
         return res.redirect("/login");
     }
-    // Check if user is admin (either has isAdmin flag or is the original admin username)
-    if(!req.user.isAdmin && req.user.username !== "nestora_admin"){
+    // Only an explicit isAdmin flag grants admin access
+    if(!req.user.isAdmin){
         req.flash("error", "You do not have permission to access this page.");
         return res.redirect("/listings");
     }

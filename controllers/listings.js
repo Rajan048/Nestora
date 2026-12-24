@@ -1,5 +1,6 @@
 const Listing = require("../models/listing");
 const User = require("../models/user");
+const Booking = require("../models/booking");
 const {
   uploadFilesParallel,
   destroyCloudinaryByFilename,
@@ -15,9 +16,25 @@ const {
   applyListingLocationFields,
   stripBlankLocationFields,
   formatListingLocation,
+  lookupAddressDetails,
+  isValidCoordinates,
 } = require("../utils/listingLocation");
+const { isValidObjectId } = require("../utils/objectId");
+const { pickListingFields } = require("../schema");
 
 const MAX_IMAGES = 4;
+
+function invalidListingIdResponse(req, res) {
+  const wantsJson =
+    req.xhr ||
+    req.headers.accept?.includes("application/json") ||
+    req.is("application/json");
+  if (wantsJson) {
+    return res.status(400).json({ ok: false, message: "Invalid listing ID." });
+  }
+  req.flash("error", "Listing not found!");
+  return res.redirect("/listings");
+}
 
 function getListingImages(listing) {
   if (Array.isArray(listing.images) && listing.images.length > 0) {
@@ -67,7 +84,8 @@ module.exports.index = async (req, res) => {
   let query = {};
 
   if (search && search.trim()) {
-    const searchRegex = new RegExp(search.trim(), "i");
+    const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const searchRegex = new RegExp(escapedSearch, "i");
     query.$or = [
       { title: searchRegex },
       { address: searchRegex },
@@ -106,6 +124,7 @@ module.exports.renderNewForm = (req, res) => {
 // SHOW LISTING
 module.exports.showListing = async (req, res) => {
   let { id } = req.params;
+  if (!isValidObjectId(id)) return invalidListingIdResponse(req, res);
   const listing = await Listing.findById(id)
     .populate({
       path: "reviews",
@@ -121,8 +140,8 @@ module.exports.showListing = async (req, res) => {
   let hostingStartDate = null;
   let hostingDuration = null;
 
-  if (listing.owner && listing.owner._id) {
-    const ownerListings = await Listing.find({ owner: listing.owner._id }).select("createdAt");
+  if (listing.owner) {
+    const ownerListings = await Listing.find({ owner: listing.owner._id || listing.owner }).select("createdAt");
     hostingStartDate = getEarliestListingDate(ownerListings);
     hostingDuration = formatHostingDuration(hostingStartDate);
   }
@@ -150,6 +169,12 @@ module.exports.showListing = async (req, res) => {
     isWishlisted = await User.exists({ _id: req.user._id, wishlist: listing._id });
   }
 
+  let canReview = false;
+  const ownerId = listing.owner ? listing.owner._id || listing.owner : null;
+  if (req.user && req.user._id && ownerId && typeof ownerId.equals === "function" && !ownerId.equals(req.user._id)) {
+    canReview = Boolean(await Booking.exists({ listing: listing._id, user: req.user._id }));
+  }
+
   res.render("listings/show.ejs", {
     listing,
     hostingStartDate,
@@ -159,6 +184,7 @@ module.exports.showListing = async (req, res) => {
     avgRating,
     amenities,
     isWishlisted: Boolean(isWishlisted),
+    canReview,
   });
 };
 
@@ -178,8 +204,9 @@ module.exports.createListing = async (req, res) => {
       return res.redirect("/listings/new");
     }
 
-    const newListing = new Listing(req.body.listing);
-    newListing.price = parseFloat(req.body.listing.price);
+    const listingInput = pickListingFields(req.body.listing);
+    const newListing = new Listing(listingInput);
+    newListing.price = parseFloat(listingInput.price);
     newListing.owner = req.user._id;
 
     if (typeof req.body.listing.nearbyPlaces === "string") {
@@ -215,30 +242,23 @@ module.exports.createListing = async (req, res) => {
         return res.redirect("/listings/new");
       }
 
-      const geoResponse = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(newListing.address)}`,
-        {
-          headers: {
-            "User-Agent": "Nestora-App/1.0 (admin@nestora.com)",
-          },
-          signal: AbortSignal.timeout(6000),
-        }
-      );
-      const geoData = await geoResponse.json();
+      const geoData = await lookupAddressDetails(newListing.address);
+      const geoLat = Number(geoData && geoData.lat);
+      const geoLon = Number(geoData && geoData.lon);
 
-      if (!Array.isArray(geoData) || geoData.length === 0) {
+      if (!geoData || geoData.lat == null || geoData.lon == null || !isValidCoordinates(geoLat, geoLon)) {
         req.flash("error", "Select a valid location from suggestions");
         return res.redirect("/listings/new");
       }
 
       newListing.geometry = {
         type: "Point",
-        coordinates: [Number(geoData[0].lon), Number(geoData[0].lat)],
+        coordinates: [geoLon, geoLat],
       };
     }
 
     // Ensure location, city, and country are saved even when the form only submits a combined address
-    await applyListingLocationFields(newListing, req.body.listing, { isCreate: true });
+    await applyListingLocationFields(newListing, listingInput, { isCreate: true });
 
     // Upload all images in parallel (auto-cleans partial uploads if any fails)
     uploadedImages = await uploadFilesParallel(filesToUpload);
@@ -266,6 +286,7 @@ module.exports.createListing = async (req, res) => {
 // EDIT FORM
 module.exports.renderEditForm = async (req, res) => {
   let { id } = req.params;
+  if (!isValidObjectId(id)) return invalidListingIdResponse(req, res);
   const listing = await Listing.findById(id);
 
   if (!listing) {
@@ -285,6 +306,7 @@ module.exports.updateListing = async (req, res) => {
 
   try {
     let { id } = req.params;
+    if (!isValidObjectId(id)) return invalidListingIdResponse(req, res);
     const listing = await Listing.findById(id);
 
     if (!listing) {
@@ -328,19 +350,24 @@ module.exports.updateListing = async (req, res) => {
     }
 
     const previousAddress = cleanText(listing.address);
-    const submittedAddress = cleanText(req.body.listing.address);
+    const previousGeometry =
+      listing.geometry && Array.isArray(listing.geometry.coordinates)
+        ? [...listing.geometry.coordinates]
+        : null;
+    const listingInput = pickListingFields(req.body.listing);
+    const submittedAddress = cleanText(listingInput.address);
     const addressChanged = Boolean(submittedAddress && submittedAddress !== previousAddress);
 
-    listing.set(stripBlankLocationFields(req.body.listing));
+    listing.set(stripBlankLocationFields(listingInput));
 
-    if (typeof req.body.listing.nearbyPlaces === "string") {
-      listing.nearbyPlaces = req.body.listing.nearbyPlaces
+    if (typeof listingInput.nearbyPlaces === "string") {
+      listing.nearbyPlaces = listingInput.nearbyPlaces
         .split(",")
         .map((p) => p.trim())
         .filter(Boolean);
     }
 
-    listing.amenities = sanitizeAmenities(req.body.listing.amenities);
+    listing.amenities = sanitizeAmenities(listingInput.amenities);
 
     // Upload new images in parallel before deleting old images
     uploadedImages = await uploadFilesParallel(filesToUpload);
@@ -348,43 +375,38 @@ module.exports.updateListing = async (req, res) => {
     listing.images = [...remainingImages, ...uploadedImages];
     listing.image = listing.images[0];
 
-    // Re-Geocode if Address Changed or if lat/lon provided
-    const lat = req.body.listing.lat ? parseFloat(req.body.listing.lat) : null;
-    const lon = req.body.listing.lon ? parseFloat(req.body.listing.lon) : null;
+    // Re-geocode when the address changes and the submitted coordinates are stale
+    // (e.g. the form still carries the previous pin) or when no coordinates were supplied.
+    const lat =
+      listingInput.lat !== "" && listingInput.lat != null
+        ? parseFloat(listingInput.lat)
+        : null;
+    const lon =
+      listingInput.lon !== "" && listingInput.lon != null
+        ? parseFloat(listingInput.lon)
+        : null;
+    const hasValidCoords = lat !== null && lon !== null && isValidCoordinates(lat, lon);
+    const coordsMatchPrevious = Boolean(
+      hasValidCoords &&
+        previousGeometry &&
+        Math.abs(Number(lon) - previousGeometry[0]) < 1e-6 &&
+        Math.abs(Number(lat) - previousGeometry[1]) < 1e-6
+    );
 
-    if (
-      lat !== null &&
-      lon !== null &&
-      !isNaN(lat) &&
-      !isNaN(lon) &&
-      lat >= -90 &&
-      lat <= 90 &&
-      lon >= -180 &&
-      lon <= 180
-    ) {
+    if (hasValidCoords && !(addressChanged && coordsMatchPrevious)) {
       listing.geometry = {
         type: "Point",
-        coordinates: [lon, lat],
+        coordinates: [Number(lon), Number(lat)],
       };
-    } else if (
-      req.body.listing.address &&
-      req.body.listing.address !== listing.address
-    ) {
+    } else if (addressChanged) {
       try {
-        const geoResponse = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=en&q=${encodeURIComponent(req.body.listing.address)}`,
-          {
-            headers: {
-              "User-Agent": "Nestora-App/1.0 (admin@nestora.com)",
-            },
-            signal: AbortSignal.timeout(6000),
-          }
-        );
-        const geoData = await geoResponse.json();
-        if (Array.isArray(geoData) && geoData.length > 0) {
+        const geoData = await lookupAddressDetails(submittedAddress);
+        const geoLat = Number(geoData && geoData.lat);
+        const geoLon = Number(geoData && geoData.lon);
+        if (geoData && geoData.lat != null && geoData.lon != null && isValidCoordinates(geoLat, geoLon)) {
           listing.geometry = {
             type: "Point",
-            coordinates: [Number(geoData[0].lon), Number(geoData[0].lat)],
+            coordinates: [geoLon, geoLat],
           };
         }
       } catch (err) {
@@ -393,7 +415,7 @@ module.exports.updateListing = async (req, res) => {
     }
 
     // Preserve unchanged location values; derive missing ones if needed
-    await applyListingLocationFields(listing, req.body.listing, {
+    await applyListingLocationFields(listing, listingInput, {
       isCreate: false,
       addressChanged,
     });
@@ -426,6 +448,7 @@ module.exports.destroyListing = async (req, res) => {
 
   try {
     let { id } = req.params;
+    if (!isValidObjectId(id)) return invalidListingIdResponse(req, res);
     const listing = await Listing.findById(id);
 
     if (!listing) {
@@ -436,14 +459,8 @@ module.exports.destroyListing = async (req, res) => {
       return res.redirect("/listings");
     }
 
-    // Delete all images from cloudinary if they exist
-    const allImages = getListingImages(listing);
-    const filenames = new Set(allImages.map((img) => img.filename).filter(Boolean));
-    if (listing.image && listing.image.filename) {
-      filenames.add(listing.image.filename);
-    }
-    await Promise.all([...filenames].map((fn) => destroyCloudinaryByFilename(fn)));
-
+    // Delete the DB record first; the post-findOneAndDelete hook cleans up
+    // reviews and all Cloudinary images only after deletion succeeds.
     await Listing.findByIdAndDelete(id);
 
     if (wantsJson) {

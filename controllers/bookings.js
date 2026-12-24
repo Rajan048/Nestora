@@ -1,18 +1,15 @@
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const User = require("../models/user");
+const { isValidObjectId } = require("../utils/objectId");
 
 // CUSTOMER: View user's own bookings
 module.exports.userBookings = async (req, res) => {
   try {
-    // Get today's date normalized to midnight for comparison
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    // Find only active bookings (checkOut date is in the future or today)
-    const userBookings = await Booking.find({ 
-      user: req.user._id,
-      checkOut: { $gte: today } // Only bookings where checkOut >= today
+    // Include active and completed bookings so users can see their full history;
+    // the view distinguishes upcoming, completed, and cancelled reservations.
+    const userBookings = await Booking.find({
+      user: req.user._id
     })
       .populate({
         path: "listing",
@@ -125,6 +122,9 @@ module.exports.cancelBooking = async (req, res) => {
 
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return respondError(400, "Invalid booking ID");
+    }
     const booking = await Booking.findById(id);
 
     if (!booking) {
