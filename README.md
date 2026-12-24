@@ -24,9 +24,10 @@ A full-stack **Nestora** travel and stay booking web application, built with **N
   - Logged-out visitors can preview the booking card, calculate prices (with 18% GST), and preserve selected dates/guests across Login & Signup
   - Prevents overlapping bookings and blocks owners from booking their own properties on both frontend and backend
   - Modern **My Bookings** dashboard with summary cards, status badges, and custom confirmation modals
-- 🛟 **Support, Discover & Contact Us**
+- 🛟 **Support, Discover, Contact Us & Health Check**
   - Dedicated footer pages (`/help-center`, `/safety-information`, `/cancellation-options`, `/terms`, `/privacy`, `/about`, `/careers`, `/contact`, `/travel-blog`, `/forums`, `/invite-friends`, `/trending-stays`, `/beach-destinations`, `/mountains-ski`, `/start-hosting`, `/host-resources`, `/host-community`)
   - **Contact Us** saves enquiries to MongoDB and sends dual **EmailJS** notifications (owner notification + visitor auto-reply)
+  - **Health Check API (`GET /api/health`)** for monitoring uptime and preventing Vercel cold starts with zero DB queries.
 
 ---
 

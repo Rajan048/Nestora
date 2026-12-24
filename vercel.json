@@ -7,6 +7,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/health",
+      "destination": "/api/index"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/api/index"
     }
